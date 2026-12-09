@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script>if(/\/app$/.test(location.pathname))location.replace(location.pathname+"/"+location.search)</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poupe Já SBC – Peça agora</title>
+<meta name="claude:search" content="App de farmácia no estilo de apps de delivery: vitrine com ofertas relâmpago, busca por nome, princípio ativo ou sintoma, envio de receita, lembretes de remédio, sacola e checkout com entrega ou retirada, pedido enviado pelo WhatsApp. Visual branco com vermelho institucional e etiquetas laranja de desconto.">
+<meta name="description" content="App de pedidos da Drogaria Poupe Já SBC – Riacho Grande. Monte sua sacola, envie sua receita e receba em casa.">
+<meta name="theme-color" content="#DF0209">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Poupe Já">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: farmácia de bairro confiável + agilidade de delivery
+   IDEA: vitrine de app de delivery com camada clínica (tarjas, bula, receita)
+   COLOUR: base #F8F9FA/branco; vermelho institucional só em ações; laranja/âmbar só em descontos e alertas
+   TYPE: Inter, corpo 16px, tamanhos em rem (respeita a fonte do sistema)
+   LAYOUT: coluna de celular, header fixo, barra inferior com 5 itens e botão central de receita */
+:root{--red:#DF0209;--red2:#B5020A;--red-soft:#FFF0F0;--deal:#EA580C;--deal-soft:#FFF1E6;--gold:#F59E0B;--green:#0E8A42;--green-soft:#E7F8EE;--ink:#16171A;--ink2:#3B3D44;--muted:#5F6168;--line:#E6E7EA;--bg:#F8F9FA;--card:#fff;--blue:#2E3285;--blue-soft:#EEF0FF;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);--r:16px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;min-width:0}
+[hidden]{display:none!important}
+html{font-size:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html.big{font-size:118.75%}
+html,body{min-height:100%}
+body{overflow-x:clip}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:1rem;line-height:1.45;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select,textarea{font:inherit;font-size:1rem;color:inherit}
+a{color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:3px solid #1D4ED8;outline-offset:2px;border-radius:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{max-width:560px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;padding-bottom:calc(84px + var(--safe-b));overflow-x:clip}
+.screen{display:none;animation:fade .22s ease}
+.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* header fixo */
+.top{position:sticky;top:0;z-index:20;background:#fff;padding:calc(8px + var(--safe-t)) 12px 10px;box-shadow:0 1px 0 var(--line)}
+.trow{display:flex;align-items:center;gap:6px}
+.ib{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:none;position:relative}
+.ib svg{width:24px;height:24px}
+.ib:active{background:var(--bg)}
+.ib .bd{position:absolute;top:6px;right:5px;background:var(--red);color:#fff;font-size:.66rem;font-weight:800;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+.addr-btn{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:48px;justify-content:center;padding:0 4px}
+.addr-btn small{font-size:.75rem;color:var(--muted);font-weight:600}
+.addr-btn b{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.addr-btn b::after{content:" ▾";color:var(--red)}
+.eta{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--ink2);padding:0 6px 8px 58px;flex-wrap:wrap}
+.st{font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--green-soft);color:#0B6B34;white-space:nowrap}
+.st.off{background:#FEF3C7;color:#8A4B00}
+.search{display:flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding-left:12px;position:relative}
+.search>svg{width:20px;height:20px;color:var(--muted);flex:none}
+.search input{flex:1;border:0;background:none;padding:12px 4px;outline:0;min-height:48px}
+.search .ib{width:44px;height:44px;color:var(--ink2)}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.12);z-index:40;max-height:60vh;overflow:auto}
+.sugg button{display:flex;gap:10px;align-items:center;width:100%;padding:10px 14px;text-align:left;min-height:52px;border-bottom:1px solid var(--line)}
+.sugg button:last-child{border-bottom:0}
+.sugg i{font-style:normal;font-size:1.3rem;width:32px;text-align:center}
+.sugg b{font-size:.92rem;font-weight:600;display:block}
+.sugg small{font-size:.78rem;color:var(--muted)}
+.sugg mark{background:#FFF1B8;color:inherit;border-radius:3px}
+
+/* blocos da home */
+.pad{padding:0 16px}
+.sec{padding:18px 0 4px}
+.sec h2{font-size:1.12rem;font-weight:800;padding:0 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sec h2 small{font-size:.8rem;color:var(--muted);font-weight:500;display:block}
+.sec h2 .lk{font-size:.88rem;color:var(--red);font-weight:700;min-height:44px;padding:0 4px;white-space:nowrap}
+.demo{margin:12px 16px 0;background:#FFFBEB;border:1px dashed #D97706;color:#7C4A03;border-radius:12px;padding:8px 12px;font-size:.8rem}
+.alert{margin:12px 16px 0;background:var(--deal-soft);border:1px solid #FDBA74;color:#7C2D12;border-radius:14px;padding:12px 14px;font-size:.88rem;display:flex;gap:10px;align-items:center}
+.alert b{display:block}
+.alert button{margin-left:auto;background:var(--red);color:#fff;border-radius:10px;padding:0 14px;min-height:44px;font-weight:700;font-size:.85rem;flex:none}
+.hs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 16px 4px;scrollbar-width:none}
+.hs::-webkit-scrollbar,.hrow::-webkit-scrollbar,.qa::-webkit-scrollbar{display:none}
+.bn{flex:0 0 88%;scroll-snap-align:center;border-radius:20px;min-height:140px;padding:18px;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:6px;position:relative;overflow:hidden;text-align:left}
+.bn b{font-size:1.2rem;font-weight:800;line-height:1.15;max-width:64%}
+.bn span{font-size:.86rem;opacity:.95;max-width:62%}
+.bn .em{position:absolute;right:12px;bottom:-4px;font-size:4.8rem;filter:drop-shadow(0 8px 14px rgba(0,0,0,.25))}
+.bn .tag{align-self:flex-start;background:rgba(255,255,255,.22);border-radius:999px;padding:3px 10px;font-size:.72rem;font-weight:700}
+.bn .go{align-self:flex-start;margin-top:4px;background:#fff;color:var(--ink);border-radius:999px;padding:6px 12px;font-size:.78rem;font-weight:800}
+.dots{display:flex;justify-content:center;gap:6px;padding:8px 0 0}
+.dots button{width:8px;height:8px;border-radius:9px;background:#CFD1D6;transition:all .3s;padding:0}
+.dots button.on{width:22px;background:var(--red)}
+.qa{display:flex;gap:4px;overflow-x:auto;padding:4px 12px;scrollbar-width:none}
+.qa button{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.76rem;font-weight:600;text-align:center;line-height:1.15;padding:6px 2px;min-height:48px}
+.qa i{font-style:normal;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:1.65rem;background:#fff;border:1px solid var(--line);box-shadow:0 2px 6px rgba(0,0,0,.04)}
+.qa .hl i{background:var(--red);border-color:var(--red)}
+.flashhd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.timer{display:inline-flex;gap:3px;font-variant-numeric:tabular-nums}
+.timer span{background:var(--deal);color:#fff;border-radius:6px;padding:2px 6px;font-size:.82rem;font-weight:800}
+.hrow{display:flex;gap:10px;overflow-x:auto;padding:0 16px 6px;scrollbar-width:none;scroll-snap-type:x proximity}
+.hrow>*{scroll-snap-align:start}
+.hrow .pc{flex:0 0 158px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 16px}
+@media (min-width:480px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* card de produto */
+.pc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:3px;position:relative;text-align:left;cursor:pointer}
+.pc .im{aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font-size:2.9rem;margin-bottom:6px;background:#fff;border:1px solid #F0F1F3}
+.pc .nm{font-size:.9rem;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+.pc .ps{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:2px}
+.pr s{font-size:.78rem;color:var(--muted)}
+.pr b{font-size:1.08rem;font-weight:800;white-space:nowrap}
+.pr .cs{font-size:.88rem;font-weight:700;color:var(--ink2)}
+.pix{font-size:.76rem;color:#0B6B34;font-weight:700;white-space:nowrap}
+.badges{position:absolute;top:14px;left:14px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;pointer-events:none}
+.off{background:var(--deal);color:#fff;font-size:.74rem;font-weight:800;padding:3px 7px;border-radius:8px}
+.promo{background:#FEF3C7;color:#7C2D12;font-size:.68rem;font-weight:800;padding:3px 6px;border-radius:6px}
+.tj{font-size:.66rem;font-weight:800;padding:3px 6px;border-radius:6px;color:#fff;background:#B91C1C}
+.tj.preta{background:#111}
+.tj.mip{background:#E7F8EE;color:#0B6B34}
+.fav{position:absolute;top:10px;right:10px;width:44px;height:44px;display:grid;place-items:center;font-size:1.2rem;color:#9A9CA3}
+.fav.on{color:var(--red)}
+.add{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;background:var(--red);color:#fff;font-size:1.5rem;font-weight:700;display:grid;place-items:center;box-shadow:0 4px 12px rgba(223,2,9,.32)}
+.add.lock{background:#111;font-size:1rem}
+.pc .pr,.pc .pix{padding-right:46px}
+.qbadge{position:absolute;right:4px;bottom:46px;background:var(--ink);color:#fff;font-size:.72rem;font-weight:800;min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;padding:0 5px}
+.stock{height:6px;border-radius:4px;background:#FDE3D2;overflow:hidden;margin-top:4px}
+.stock i{display:block;height:100%;background:var(--deal);border-radius:4px}
+.stock-l{font-size:.72rem;color:#9A3412;font-weight:700}
+.sk{background:linear-gradient(90deg,#EEF0F2 25%,#F7F8F9 50%,#EEF0F2 75%);background-size:200% 100%;animation:sh 1.2s infinite;border-radius:12px}
+@keyframes sh{to{background-position:-200% 0}}
+.empty{padding:40px 24px;text-align:center;color:var(--muted)}
+.empty .e{font-size:3rem;margin-bottom:10px}
+
+/* recompra */
+.rb{flex:0 0 210px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px;display:flex;gap:10px;align-items:center}
+.rb .im{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-size:1.6rem;background:var(--bg);flex:none}
+.rb b{font-size:.84rem;font-weight:600;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rb small{font-size:.76rem;color:var(--muted)}
+.rb .add{position:static;width:44px;height:44px;flex:none;margin-left:auto}
+
+/* categorias */
+.catgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 16px}
+.cg{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;text-align:left;display:flex;flex-direction:column;gap:8px;min-height:120px}
+.cg i{font-style:normal;font-size:2rem;width:52px;height:52px;border-radius:14px;display:grid;place-items:center}
+.cg b{font-size:.95rem}
+.cg small{font-size:.78rem;color:var(--muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 14px;min-height:40px;font-size:.85rem;font-weight:600}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* barra da sacola + nav */
+.cartbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + var(--safe-b));width:min(528px,calc(100% - 24px));background:var(--red);color:#fff;border-radius:14px;padding:0 16px;min-height:52px;display:none;align-items:center;justify-content:space-between;z-index:30;box-shadow:0 10px 26px rgba(223,2,9,.35);font-weight:700}
+.cartbar.on{display:flex;animation:fade .25s}
+.cartbar .ct{background:rgba(255,255,255,.22);border-radius:8px;padding:2px 8px;font-size:.85rem;margin-right:8px}
+.bump{animation:bump .35s ease}
+@keyframes bump{40%{transform:scale(1.18)}}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(560px,100%);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 0 calc(4px + var(--safe-b));z-index:31}
+.nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.72rem;font-weight:600;color:var(--muted);min-height:58px;position:relative}
+.nav button svg{width:24px;height:24px}
+.nav button.on{color:var(--red)}
+.nav .rxb span.c{width:54px;height:54px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;margin-top:-26px;box-shadow:0 8px 18px rgba(223,2,9,.4);border:4px solid #fff}
+.nav .rxb{color:var(--ink)}
+.nav .nb{position:absolute;top:4px;right:calc(50% - 22px);background:var(--red);color:#fff;font-size:.62rem;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+
+/* folhas e drawer */
+.sheet-bg{position:fixed;inset:0;background:rgba(10,10,12,.5);z-index:50;display:none}
+.sheet-bg.on{display:block;animation:fade .2s}
+.sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:min(560px,100%);background:#fff;border-radius:22px 22px 0 0;z-index:51;max-height:92vh;overflow-y:auto;transition:transform .3s cubic-bezier(.2,.9,.2,1);padding-bottom:var(--safe-b);visibility:hidden}
+.sheet.on{transform:translate(-50%,0);visibility:visible}
+.sh-grab{width:42px;height:5px;border-radius:3px;background:#DDD;margin:10px auto}
+.sh-x{position:absolute;right:10px;top:8px;width:48px;height:48px;border-radius:50%;font-size:1.1rem;z-index:2}
+.sh-x::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--bg);z-index:-1}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(340px,86vw);background:#fff;z-index:52;transform:translateX(-105%);transition:transform .3s cubic-bezier(.2,.9,.2,1);overflow-y:auto;padding-bottom:calc(20px + var(--safe-b));visibility:hidden}
+.drawer.on{transform:none;visibility:visible}
+.dr-hd{background:var(--red);color:#fff;padding:calc(18px + var(--safe-t)) 18px 18px}
+.dr-hd .av{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:1.4rem;font-weight:800;margin-bottom:10px}
+.dr-hd b{font-size:1.1rem;display:block}
+.dr-hd small{opacity:.9;font-size:.84rem}
+.dr-hd .pts2{margin-top:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;font-size:.84rem;display:flex;justify-content:space-between;gap:8px}
+.dr-hd .login{margin-top:10px;background:#fff;color:var(--red);border-radius:12px;min-height:44px;padding:0 14px;font-weight:800}
+.dr-sec{padding:14px 10px 4px}
+.dr-sec>h5{font-size:.76rem;color:var(--muted);font-weight:700;padding:0 10px 6px;text-transform:none}
+.dl{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 10px;border-radius:12px;text-align:left;font-size:.95rem;font-weight:600}
+.dl:active{background:var(--bg)}
+.dl i{font-style:normal;width:36px;text-align:center;font-size:1.2rem}
+.dl .ar{margin-left:auto;color:var(--muted);transition:transform .2s}
+details.acc>summary{list-style:none}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc[open]>summary .ar{transform:rotate(90deg)}
+.subs{padding:0 0 6px 58px;display:grid}
+.subs button{text-align:left;min-height:44px;font-size:.9rem;color:var(--ink2)}
+
+/* produto */
+.pd-im{margin:6px 16px 0;aspect-ratio:16/10;border-radius:18px;display:grid;place-items:center;font-size:6rem;background:#fff;border:1px solid var(--line);position:relative}
+.pd{padding:16px}
+.pd h3{font-size:1.3rem;font-weight:800;line-height:1.2}
+.pd .ps{color:var(--muted);font-size:.9rem;margin:4px 0 10px}
+.pd p{font-size:1rem;color:var(--ink2);line-height:1.55}
+.pd .pr b{font-size:1.5rem}
+.tarja{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;font-size:.88rem;margin-top:12px;line-height:1.4}
+.tarja.mip{background:var(--green-soft);color:#0B5A2C}
+.tarja.vermelha{background:#FEE2E2;color:#7F1D1D;border-left:6px solid #B91C1C}
+.tarja.preta{background:#F3F4F6;color:#111;border-left:6px solid #111}
+.tech{width:100%;border-collapse:collapse;margin-top:14px;font-size:.9rem}
+.tech td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tech td:first-child{color:var(--muted);width:42%}
+.bula{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bula details{border-bottom:1px solid var(--line)}
+.bula details:last-child{border-bottom:0}
+.bula summary{list-style:none;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-weight:700;cursor:pointer}
+.bula summary::-webkit-details-marker{display:none}
+.bula summary::after{content:"+";font-size:1.3rem;color:var(--red)}
+.bula details[open] summary::after{content:"−"}
+.bula .bx{padding:0 14px 14px;font-size:.95rem;color:var(--ink2);line-height:1.55}
+.bula a{display:flex;min-height:52px;align-items:center;padding:0 14px;color:var(--red);font-weight:700;text-decoration:none}
+.eqv{margin-top:14px;background:var(--blue-soft);border-radius:14px;padding:12px}
+.eqv h4{font-size:.92rem;color:var(--blue);margin-bottom:6px}
+.eq{display:flex;align-items:center;gap:10px;min-height:56px;width:100%;text-align:left;border-top:1px solid #DADDF7}
+.eq:first-of-type{border-top:0}
+.eq span{flex:1;font-size:.9rem}
+.eq small{display:block;color:#0B6B34;font-weight:700;font-size:.78rem}
+.eq b{white-space:nowrap}
+.warn{margin-top:12px;background:var(--blue-soft);border-radius:12px;padding:10px 12px;font-size:.88rem;color:var(--blue)}
+.note-in{width:100%;margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:64px;resize:none;outline:0}
+.sh-foot{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;align-items:center}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:#fff}
+.qty button{width:44px;height:48px;font-size:1.3rem;color:var(--red);font-weight:700}
+.qty span{min-width:26px;text-align:center;font-weight:700}
+.btn{flex:1;background:var(--red);color:#fff;border-radius:14px;padding:0 18px;min-height:52px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none;font-size:1rem}
+.btn.full{justify-content:center;width:100%}
+.btn.ghost{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+.btn.dark{background:var(--ink)}
+.btn.green{background:#13924A}
+.btn.sm{min-height:44px;font-size:.9rem;flex:none}
+.btn:disabled{opacity:.45}
+.mipnote{font-size:.8rem;color:var(--muted);margin-top:10px;font-weight:600}
+
+/* telas internas */
+.hd{display:flex;align-items:center;gap:8px;padding:calc(6px + var(--safe-t)) 8px 6px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:10;min-height:60px}
+.hd h2{font-size:1.08rem;font-weight:800;flex:1;text-align:center}
+.hd .sp{width:48px;flex:none}
+.block{padding:16px;background:#fff;border-bottom:8px solid var(--bg)}
+.block h4{font-size:1rem;font-weight:800;margin-bottom:10px}
+.block h4 small{font-weight:500;color:var(--muted);font-size:.82rem}
+.ci-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ci-row:last-child{border-bottom:0}
+.ci-row .im{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-size:1.6rem;flex:none;background:var(--bg)}
+.ci-row .tx{flex:1;min-width:0}
+.ci-row .tx b{font-size:.9rem;font-weight:600;display:block;line-height:1.25}
+.ci-row .tx small{color:var(--muted);font-size:.8rem;display:block}
+.ci-row .tx .gain{color:var(--deal);font-weight:700}
+.sum{display:grid;gap:8px;font-size:.95rem}
+.sum div{display:flex;justify-content:space-between;gap:10px}
+.sum div span:last-child{text-align:right;white-space:nowrap}
+.sum .tt{font-weight:800;font-size:1.08rem;padding-top:8px;border-top:1px solid var(--line)}
+.sum .mut{color:var(--muted)}
+.sum .dsc{color:var(--deal);font-weight:700}
+.note{border-radius:12px;padding:10px 12px;font-size:.86rem;margin-top:10px;line-height:1.4}
+.note.y{background:#FFFBEB;color:#7C4A03}
+.note.r{background:var(--red-soft);color:var(--red2);font-weight:600}
+.note.b{background:var(--blue-soft);color:var(--blue)}
+.note.g{background:var(--green-soft);color:#0B5A2C}
+.opts{display:grid;gap:8px}
+.opt{border:1.5px solid var(--line);border-radius:14px;padding:12px;text-align:left;display:flex;gap:12px;align-items:center;font-size:.95rem;min-height:56px;background:#fff;width:100%}
+.opt small{display:block;color:var(--muted);font-size:.8rem}
+.opt.on{border-color:var(--red);background:var(--red-soft)}
+.opt .rd{width:20px;height:20px;border-radius:50%;border:2px solid #B9BBC2;flex:none}
+.opt.on .rd{border:6px solid var(--red)}
+.opt .tag{margin-left:auto;font-size:.74rem;font-weight:800;color:#0B6B34;background:var(--green-soft);padding:3px 8px;border-radius:999px;white-space:nowrap}
+.fld{display:grid;gap:6px;margin-bottom:12px}
+.fld label{font-size:.84rem;font-weight:600;color:var(--ink2)}
+.fld input,.fld textarea,.fld select{border:1px solid #CFD1D6;border-radius:12px;padding:12px;outline:0;background:#fff;min-height:48px;width:100%}
+.fld input:focus,.fld textarea:focus,.fld select:focus{border-color:var(--red)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px}
+.row2b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.legal{font-size:.78rem;color:var(--muted);padding:14px 16px 24px;line-height:1.5}
+.copy{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:12px;padding:6px 6px 6px 12px;margin-top:10px;font-size:.9rem}
+.copy code{flex:1;overflow-wrap:anywhere;font-family:inherit;font-weight:700}
+
+/* pedidos e rastreio */
+.oc{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 16px}
+.oc .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px}
+.oc .h b{font-weight:800}
+.oc .h span{font-size:.75rem;font-weight:700;background:var(--green-soft);color:#0B6B34;border-radius:999px;padding:4px 9px;white-space:nowrap}
+.oc small{color:var(--muted);font-size:.84rem;display:block}
+.oc .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.oc .acts>*{border:1px solid var(--line);border-radius:12px;min-height:48px;font-size:.86rem;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;padding:4px 8px;background:#fff}
+.tl{list-style:none;margin:12px 0 4px;padding-left:4px}
+.tl li{position:relative;padding:0 0 14px 28px;font-size:.88rem;color:var(--muted)}
+.tl li::before{content:"";position:absolute;left:0;top:2px;width:16px;height:16px;border-radius:50%;border:2px solid #C8CAD0;background:#fff;box-sizing:border-box}
+.tl li::after{content:"";position:absolute;left:7px;top:20px;bottom:0;width:2px;background:#E2E3E7}
+.tl li:last-child::after{display:none}
+.tl li.done{color:var(--ink)}
+.tl li.done::before{background:var(--green);border-color:var(--green)}
+.tl li.done::after{background:var(--green)}
+.tl li b{display:block;font-weight:700}
+
+/* sucesso */
+.ok{padding:36px 20px;text-align:center}
+.ok .ck{width:84px;height:84px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;font-size:2.6rem;margin:0 auto 16px;animation:pop .4s ease}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.ok h2{font-size:1.35rem;font-weight:800}
+.ok p{color:var(--muted);margin:8px 0 20px;line-height:1.5}
+
+/* receita */
+.rxhero{background:linear-gradient(135deg,#B5020A,#DF0209);color:#fff;padding:20px 18px;border-radius:0 0 24px 24px}
+.rxhero h3{font-size:1.3rem;font-weight:800;line-height:1.2}
+.rxhero p{opacity:.95;margin-top:6px;font-size:.95rem}
+.steps{display:grid;gap:10px;margin-top:14px}
+.steps div{display:flex;gap:10px;align-items:flex-start;font-size:.9rem}
+.steps i{font-style:normal;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-weight:800;flex:none;font-size:.85rem}
+.up{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.upb{border:2px dashed #CFD1D6;border-radius:16px;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:.92rem;background:#fff;cursor:pointer;text-align:center;padding:8px}
+.upb i{font-style:normal;font-size:1.8rem}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.th{width:84px;height:84px;border-radius:12px;background:var(--bg) center/cover;position:relative;display:grid;place-items:center;font-size:.75rem;font-weight:700;border:1px solid var(--line);text-align:center;padding:4px;overflow:hidden}
+.th button{position:absolute;top:2px;right:2px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:.8rem}
+
+/* perfil */
+.pf-hd{background:#fff;padding:18px 16px;display:flex;gap:14px;align-items:center;border-bottom:8px solid var(--bg)}
+.pf-hd .av{width:60px;height:60px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:1.5rem;font-weight:800;flex:none}
+.pf-hd b{font-size:1.1rem;display:block}
+.pf-hd small{color:var(--muted)}
+.ml{background:#fff;border-bottom:8px solid var(--bg)}
+.ml .dl{border-radius:0;padding:0 16px;border-bottom:1px solid var(--line)}
+.ml .dl:last-child{border-bottom:0}
+.ml .dl small{display:block;font-weight:500;color:var(--muted);font-size:.8rem}
+.tog{margin-left:auto;width:52px;height:30px;border-radius:15px;background:#CFD1D6;position:relative;flex:none;transition:background .2s}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tog.on{background:var(--green)}
+.tog.on::after{transform:translateX(22px)}
+.li-card{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.li-card:last-child{border-bottom:0}
+.li-card .tx{flex:1}
+.li-card b{display:block;font-size:.95rem}
+.li-card small{color:var(--muted);font-size:.82rem;display:block}
+.li-card .x{width:44px;height:44px;border-radius:12px;color:var(--muted);font-size:1.1rem}
+.bar{height:8px;border-radius:5px;background:#EEF0F2;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:5px;background:var(--green)}
+.bar i.low{background:var(--deal)}
+.times{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.times span{background:var(--bg);border-radius:8px;padding:3px 8px;font-size:.8rem;font-weight:700}
+
+/* scanner */
+.scan{position:fixed;inset:0;background:#000;z-index:70;display:flex;flex-direction:column}
+.scan video{flex:1;width:100%;object-fit:cover;min-height:0}
+.scan .frame{position:absolute;left:10%;right:10%;top:35%;height:22%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.45)}
+.scan .bot{background:#111;color:#fff;padding:16px 16px calc(16px + var(--safe-b));display:grid;gap:10px}
+.scan .bot p{font-size:.9rem;opacity:.9;text-align:center}
+.toast{position:fixed;left:50%;top:calc(14px + var(--safe-t));transform:translate(-50%,-160%);background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;font-size:.9rem;font-weight:600;z-index:90;transition:transform .3s;max-width:90%;text-align:center}
+.toast.on{transform:translate(-50%,0)}
+.fly{position:fixed;z-index:95;font-size:1.6rem;pointer-events:none;transition:transform .6s cubic-bezier(.5,-.3,.7,1),opacity .6s}
+.install{margin:12px 16px 0;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;gap:10px;font-size:.88rem}
+.install.on{display:flex}
+.install b{display:block}
+.install button{margin-left:auto;background:#fff;color:var(--ink);border-radius:10px;min-height:44px;padding:0 14px;font-weight:800;font-size:.85rem;flex:none}
+@media (min-width:561px){body{background:#ECEDEF}.app{box-shadow:0 0 40px rgba(0,0,0,.08)}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ================= INÍCIO ================= -->
+<section class="screen on" id="s-home" aria-label="Início">
+  <header class="top">
+    <div class="trow">
+      <button class="ib" data-drawer aria-label="Abrir menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button class="addr-btn" id="addrBtn" aria-label="Escolher endereço ou retirada"><small id="modeLbl">Entregar em</small><b id="addrLbl">Informe seu endereço</b></button>
+      <button class="ib" data-tab="cart" aria-label="Abrir sacola" id="hdCart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="bd" id="hdCount" hidden>0</span></button>
+    </div>
+    <div class="eta"><span class="st" id="openSt">…</span><span id="etaTxt"></span></div>
+    <div class="search" id="srchBox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label class="sr" for="q">Buscar produtos</label>
+      <input id="q" type="search" placeholder="Remédio, ativo ou sintoma" autocomplete="off" enterkeyhint="search">
+      <button class="ib" id="micBtn" aria-label="Buscar por voz" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button class="ib" id="scanBtn" aria-label="Escanear código de barras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/></svg></button>
+      <div class="sugg" id="sugg" hidden role="listbox" aria-label="Sugestões"></div>
+    </div>
+  </header>
+
+  <div class="install" id="installBox"><span style="font-size:1.6rem" aria-hidden="true">📲</span><div><b>Instale o app Poupe Já</b>Peça mais rápido, direto da tela inicial.</div><button id="installBtn">Instalar</button></div>
+  <div class="demo" id="demoBar">⚠️ Catálogo, preços e estoques de <b>exemplo</b>. A loja confirma tudo antes da entrega.</div>
+  <div id="refillAlert"></div>
+
+  <div id="rebuySec"></div>
+
+  <div class="hs" id="banners" aria-label="Promoções"></div>
+  <div class="dots" id="bDots"></div>
+
+  <div class="sec" style="padding-top:10px"><div class="qa" id="qa"></div></div>
+
+  <div class="sec" id="flashSec">
+    <h2><span class="flashhd">⚡ Ofertas relâmpago <span class="timer" id="timer" aria-label="Tempo restante"></span></span><button class="lk" data-list="flash">Ver tudo</button></h2>
+    <div class="hrow" id="flash"></div>
+  </div>
+  <div class="sec" id="comboSec">
+    <h2><span>Leve mais, pague menos<small>Desconto aplicado na sacola</small></span><button class="lk" data-list="combo">Ver tudo</button></h2>
+    <div class="hrow" id="combos"></div>
+  </div>
+  <div class="sec">
+    <h2>Mais pedidos <button class="lk" data-tab="cats">Categorias</button></h2>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="legal">Medicamentos podem causar efeitos indesejados. Evite a automedicação: informe-se com o farmacêutico. Medicamentos sob prescrição exigem receita. Medicamentos controlados (tarja preta) são vendidos somente na loja física, com retenção da receita.<br><br>DROGARIA VIFARMA RIACHO GRANDE LTDA · CNPJ 12.600.399/0001-20 · Farm. Resp.: José Augusto Guedes do Amaral – CRF-SP 65926 · AFE 7300823</div>
+</section>
+
+<!-- ================= CATEGORIAS ================= -->
+<section class="screen" id="s-cats" aria-label="Categorias">
+  <div class="hd"><span class="sp"></span><h2>Categorias</h2><span class="sp"></span></div>
+  <div class="catgrid" id="catGrid"></div>
+</section>
+
+<!-- ================= LISTA / BUSCA ================= -->
+<section class="screen" id="s-list" aria-label="Produtos">
+  <div class="hd"><button class="ib" data-back aria-label="Voltar">‹</button><h2 id="lTitle">Produtos</h2><button class="ib" data-tab="cart" aria-label="Sacola"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></button></div>
+  <div class="chips" id="lChips"></div>
+  <p class="pad" id="lInfo" style="font-size:.86rem;color:var(--muted);padding-top:8px"></p>
+  <div class="grid" id="lGrid" style="padding-top:10px"></div>
+</section>
+
+<!-- ================= RECEITA ================= -->
+<section class="screen" id="s-rx" aria-label="Enviar receita">
+  <div class="rxhero">
+    <h3>Envie sua receita</h3>
+    <p>Nosso farmacêutico confere a receita e monta sua sacola. Você só confirma.</p>
+    <div class="steps"><div><i>1</i>Fotografe a receita inteira ou escolha um PDF.</div><div><i>2</i>Envie para a farmácia pelo WhatsApp.</div><div><i>3</i>A equipe responde com os itens, preço e prazo.</div></div>
+  </div>
+  <div class="block">
+    <div class="up">
+      <label class="upb"><i aria-hidden="true">📷</i>Tirar foto<input type="file" accept="image/*" capture="environment" id="rxCam" class="sr"></label>
+      <label class="upb"><i aria-hidden="true">🖼️</i>Galeria ou PDF<input type="file" accept="image/*,application/pdf" multiple id="rxFile" class="sr"></label>
+    </div>
+    <div class="thumbs" id="rxThumbs"></div>
+    <div class="fld" style="margin-top:12px"><label for="rxObs">Observação (opcional)</label><textarea id="rxObs" rows="2" placeholder="Ex.: prefiro genérico; é para uso contínuo"></textarea></div>
+    <button class="btn green full" id="rxSend" disabled>Enviar receita pelo WhatsApp</button>
+    <p class="note b" id="rxHow">No celular, toque em enviar e escolha o WhatsApp: a receita vai anexada. Se o anexo não aparecer, envie a foto na conversa que abrir.</p>
+  </div>
+  <div class="block" id="rxCartBlock" hidden><h4>Itens da sua sacola que exigem receita</h4><div id="rxCartItems"></div></div>
+  <div class="block"><h4>Minhas receitas enviadas</h4><div id="rxHist"></div></div>
+  <div class="legal">Receitas de medicamentos controlados (Portaria 344/98) precisam ser apresentadas em via original na loja, onde ficam retidas. A foto serve apenas para conferência prévia.</div>
+</section>
+
+<!-- ================= PEDIDOS ================= -->
+<section class="screen" id="s-orders" aria-label="Pedidos">
+  <div class="hd"><span class="sp"></span><h2>Meus pedidos</h2><span class="sp"></span></div>
+  <div id="ordersBody"></div>
+</section>
+
+<!-- ================= PERFIL ================= -->
+<section class="screen" id="s-profile" aria-label="Perfil">
+  <div class="hd"><span class="sp"></span><h2>Perfil</h2><span class="sp"></span></div>
+  <div id="pfBody"></div>
+</section>
+
+<!-- ================= PÁGINA GENÉRICA ================= -->
+<section class="screen" id="s-page">
+  <div class="hd"><button class="ib" data-back aria-label="Voltar">‹</button><h2 id="pgTitle"></h2><span class="sp"></span></div>
+  <div id="pgBody"></div>
+</section>
+
+<!-- ================= SACOLA ================= -->
+<section class="screen" id="s-cart" aria-label="Sacola">
+  <div class="hd"><button class="ib" data-back aria-label="Voltar">‹</button><h2>Sacola</h2><span class="sp"></span></div>
+  <div id="cartBody"></div>
+</section>
+
+<!-- ================= CHECKOUT ================= -->
+<section class="screen" id="s-check" aria-label="Finalizar pedido">
+  <div class="hd"><button class="ib" data-back aria-label="Voltar">‹</button><h2>Finalizar pedido</h2><span class="sp"></span></div>
+  <form id="ckForm" autocomplete="on" novalidate>
+    <div class="block"><h4>Como você quer receber?</h4><div class="opts" id="modeOpts"></div>
+      <div class="row2b" id="schedFld" hidden style="margin-top:12px">
+        <div class="fld"><label for="fDia">Dia</label><select id="fDia"></select></div>
+        <div class="fld"><label for="fHora">Horário</label><select id="fHora"></select></div>
+      </div>
+    </div>
+    <div class="block" id="addrBlock"><h4>Endereço de entrega</h4>
+      <div class="fld" id="savedAddr" hidden><label for="fAddrSel">Endereços salvos</label><select id="fAddrSel"></select></div>
+      <div class="row2"><div class="fld"><label for="fRua">Rua / Avenida</label><input id="fRua" autocomplete="address-line1"></div><div class="fld"><label for="fNum">Número</label><input id="fNum" inputmode="numeric"></div></div>
+      <div class="fld"><label for="fComp">Complemento e referência</label><input id="fComp" placeholder="Ex.: casa 2, perto da padaria"></div>
+      <div class="fld"><label for="fBairro">Bairro</label><input id="fBairro" value="Riacho Grande"></div>
+    </div>
+    <div class="block"><h4>Seus dados</h4>
+      <div class="fld"><label for="fNome">Nome</label><input id="fNome" autocomplete="name"></div>
+      <div class="fld"><label for="fTel">Celular (WhatsApp)</label><input id="fTel" autocomplete="tel" inputmode="tel" placeholder="(11) 9xxxx-xxxx"></div>
+    </div>
+    <div class="block"><h4>Pagamento <small>(na entrega ou retirada)</small></h4>
+      <div class="opts" id="payOpts"></div>
+      <div id="pixBox"></div>
+      <div class="fld" id="trocoFld" hidden style="margin-top:10px"><label for="fTroco">Troco para quanto?</label><input id="fTroco" inputmode="decimal" placeholder="Ex.: 50"></div>
+    </div>
+    <div class="block"><h4>Observações</h4><div class="fld"><textarea id="fObs" rows="2" placeholder="Ex.: prefiro genérico, interfone quebrado"></textarea></div></div>
+    <div class="block"><h4>Resumo</h4><div class="sum" id="ckSum"></div></div>
+    <div style="padding:14px 16px 24px"><button class="btn full" id="sendBtn" type="submit">Fazer pedido</button>
+    <p class="legal" style="padding:10px 0 0">Ao fazer o pedido, abrimos o WhatsApp da loja com tudo preenchido. A equipe confirma disponibilidade, valor final e prazo antes de separar.</p></div>
+  </form>
+</section>
+
+<!-- ================= SUCESSO ================= -->
+<section class="screen" id="s-ok">
+  <div class="ok"><div class="ck">✓</div><h2>Pedido <span id="okNum"></span> criado!</h2>
+  <p>Agora é só <b>enviar a mensagem no WhatsApp</b> para a loja receber seu pedido. A equipe confirma o valor e o prazo por lá.</p>
+  <a class="btn green full" id="okWa" href="#" target="_blank" rel="noopener">Enviar pedido no WhatsApp</a>
+  <button class="btn ghost full" style="margin-top:10px" data-tab="orders">Acompanhar pedido</button></div>
+</section>
+
+<button class="cartbar" id="cartbar"><span><span class="ct" id="cbCount">0</span>Ver sacola</span><span id="cbTotal">R$ 0,00</span></button>
+
+<nav class="nav" aria-label="Navegação principal">
+  <button class="on" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+  <button data-tab="cats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Categorias</button>
+  <button data-tab="rx" class="rxb"><span class="c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></span>Receita</button>
+  <button data-tab="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Pedidos<span class="nb" id="nbOrders" hidden></span></button>
+  <button data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
+</nav>
+
+<div class="sheet-bg" id="shBg"></div>
+<aside class="drawer" id="drawer" aria-label="Menu"></aside>
+<div class="sheet" id="pSheet" role="dialog" aria-modal="true" aria-label="Produto"></div>
+<div class="sheet" id="aSheet" role="dialog" aria-modal="true" aria-label="Endereço">
+  <div class="sh-grab"></div><button class="sh-x" data-close aria-label="Fechar">✕</button>
+  <div class="pd"><h3>Como você quer receber?</h3><p class="ps">Entregamos na região do Riacho Grande, em São Bernardo do Campo.</p>
+    <div id="aList"></div>
+    <div class="fld"><label for="aRua">Novo endereço (rua e número)</label><input id="aRua" placeholder="Ex.: Av. Araguaia, 200"></div>
+    <div class="fld"><label for="aBairro">Bairro</label><input id="aBairro" value="Riacho Grande"></div>
+    <button class="btn full" id="aSave">Salvar e usar este endereço</button>
+    <button class="btn ghost full" style="margin-top:8px" id="aPick">Vou retirar na loja (grátis)</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script>
+/* ================== CONFIGURAÇÃO (edite aqui) ================== */
+const CFG = {
+  whatsapp: "5511988821494",
+  saudacao: "Olá! Vim pelo site da Drogaria Poupe Já SBC.",
+  pedidoMinimo: 20,          // R$ mínimo para entrega
+  taxaEntrega: null,         // número (ex.: 5) ou null = "a combinar"
+  freteGratisAcima: null,    // ex.: 80 => entrega grátis acima de R$ 80 (null = desligado)
+  tempoEntrega: "até 60 min",// texto mostrado no topo para entrega expressa
+  descontoPix: 5,            // % de desconto pagando no Pix (0 = desligado) — EXEMPLO
+  pixChave: "",              // ex.: CNPJ ou e-mail da chave Pix. Vazio = a loja envia depois
+  catalogoURL: "",           // opcional: URL de um produtos.json para carregar o catálogo de fora
+  catalogoDemo: true,        // mude para false quando preços e estoques forem reais
+};
+const HOURS={0:[8,17],1:[7,21],2:[7,21],3:[7,21],4:[7,21],5:[7,21],6:[8,20]}; // dom..sáb
+
+/* ================== CATEGORIAS ================== */
+const CATS=[
+ {id:"med",n:"Medicamentos",e:"💊",bg:"#FFE9E9",subs:[["dor","Dor e febre"],["gripe","Gripe e alergia"],["estom","Estômago e intestino"],["cont","Uso contínuo"]]},
+ {id:"saude",n:"Saúde",e:"🩺",bg:"#E6F7EE",subs:[["vit","Vitaminas"],["socorro","Primeiros socorros"],["aparelhos","Aparelhos"]]},
+ {id:"dermo",n:"Dermocosméticos",e:"🧴",bg:"#FFE8F1",subs:[["solar","Proteção solar"],["rosto","Rosto"],["corpo","Corpo"]]},
+ {id:"beleza",n:"Beleza",e:"💄",bg:"#F3E8FF",subs:[["make","Maquiagem"],["unhas","Unhas"]]},
+ {id:"hig",n:"Higiene",e:"🪥",bg:"#E5F3FF",subs:[["bucal","Higiene bucal"],["banho","Banho"],["intima","Higiene íntima"]]},
+ {id:"bebe",n:"Mamãe & Bebê",e:"🍼",bg:"#FFF4D6",subs:[["fraldas","Fraldas e lenços"],["cuidados","Cuidados"]]},
+ {id:"conv",n:"Conveniência",e:"🥤",bg:"#EAF6FF",subs:[["bebidas","Bebidas"],["snacks","Snacks"]]},
+];
+
+/* ================== BULAS RESUMIDAS ================== */
+const USO_MIP="Siga a bula ou a orientação do farmacêutico. Respeite o intervalo entre as doses e não ultrapasse a dose máxima diária.";
+const USO_RX="Siga exatamente a receita do seu médico. Não interrompa nem altere o tratamento por conta própria.";
+
+/* ================== PRODUTOS (preços e estoques de EXEMPLO) ==================
+   tarja: "mip" (isento de prescrição) | "vermelha" (venda sob prescrição) | "preta" (controle especial, só na loja)
+   promo: "3x2" (leve 3, pague 2) | "2a50" (50% na 2ª unidade)
+   flash: unidades restantes na oferta relâmpago · ean: código de barras (para o scanner)
+   sint: sintomas/palavras para a busca · cont: uso contínuo · gen: genérico */
+const P=[
+ {id:101,c:"med",s:"dor",e:"💊",n:"Dipirona monoidratada 500 mg – genérico",p:"10 comprimidos",price:4.99,old:6.49,tarja:"mip",gen:true,ativo:"Dipirona monoidratada",dose:"500 mg",qtd:"10 comprimidos",sint:["dor","febre","dor de cabeça","cólica","enxaqueca"],flash:14,
+  bula:{serve:"Analgésico e antitérmico: alívio de dores e redução da febre.",uso:USO_MIP,contra:"Alergia à dipirona ou a outros derivados pirazolônicos; histórico de alterações no sangue (como agranulocitose); deficiência de G6PD. Na gravidez e na amamentação, use apenas com orientação médica."}},
+ {id:102,c:"med",s:"dor",e:"💊",n:"Dipirona monoidratada 500 mg – marca",p:"10 comprimidos",price:12.90,tarja:"mip",ativo:"Dipirona monoidratada",dose:"500 mg",qtd:"10 comprimidos",sint:["dor","febre","dor de cabeça"],
+  bula:{serve:"Analgésico e antitérmico: alívio de dores e redução da febre.",uso:USO_MIP,contra:"Alergia à dipirona ou a outros derivados pirazolônicos; histórico de alterações no sangue; deficiência de G6PD. Na gravidez e na amamentação, use apenas com orientação médica."}},
+ {id:103,c:"med",s:"dor",e:"💊",n:"Paracetamol 750 mg – genérico",p:"20 comprimidos",price:7.90,tarja:"mip",gen:true,ativo:"Paracetamol",dose:"750 mg",qtd:"20 comprimidos",sint:["dor","febre","dor de cabeça","gripe"],promo:"2a50",
+  bula:{serve:"Alívio de dores leves a moderadas e redução da febre.",uso:USO_MIP,contra:"Alergia ao paracetamol; doença grave do fígado. Não use junto com outros remédios que contenham paracetamol nem com bebida alcoólica."}},
+ {id:104,c:"med",s:"dor",e:"💊",n:"Ibuprofeno 400 mg – genérico",p:"10 cápsulas",price:11.90,tarja:"mip",gen:true,ativo:"Ibuprofeno",dose:"400 mg",qtd:"10 cápsulas",sint:["dor","febre","inflamação","dor muscular","dor de dente","cólica menstrual"],
+  bula:{serve:"Anti-inflamatório: alívio de dor, febre e inflamação (dor de dente, muscular, cólica menstrual).",uso:USO_MIP,contra:"Alergia ao ibuprofeno, ao ácido acetilsalicílico ou a outros anti-inflamatórios; úlcera ou sangramento no estômago; insuficiência grave dos rins, fígado ou coração; último trimestre da gravidez."}},
+ {id:105,c:"med",s:"gripe",e:"🤧",n:"Loratadina 10 mg – genérico",p:"12 comprimidos",price:9.90,old:12.90,tarja:"mip",gen:true,ativo:"Loratadina",dose:"10 mg",qtd:"12 comprimidos",sint:["alergia","rinite","coriza","espirro","coceira","urticária"],flash:9,
+  bula:{serve:"Antialérgico: alívio da rinite alérgica (espirros, coriza, coceira no nariz e nos olhos) e da urticária.",uso:USO_MIP,contra:"Alergia à loratadina. Gestantes, lactantes e crianças: use apenas com orientação médica."}},
+ {id:106,c:"med",s:"gripe",e:"🍵",n:"Antigripal sem cafeína",p:"10 cápsulas",price:14.90,tarja:"mip",ativo:"Paracetamol + cloridrato de fenilefrina + maleato de clorfeniramina",dose:"Conforme embalagem",qtd:"10 cápsulas",sint:["gripe","resfriado","nariz entupido","congestão","coriza","febre"],
+  bula:{serve:"Alívio dos sintomas da gripe e do resfriado: dor, febre, congestão nasal e coriza.",uso:USO_MIP,contra:"Alergia aos componentes. Quem tem pressão alta, doença do coração, glaucoma, hipertireoidismo ou aumento da próstata deve consultar o médico. Pode causar sonolência. Não use com outros remédios que contenham paracetamol."}},
+ {id:107,c:"med",s:"estom",e:"💧",n:"Simeticona 75 mg/mL gotas",p:"Frasco 15 mL",price:9.90,tarja:"mip",gen:true,ativo:"Simeticona",dose:"75 mg/mL",qtd:"15 mL",sint:["gases","estufamento","barriga inchada","cólica"],
+  bula:{serve:"Alívio de gases e da sensação de estufamento.",uso:USO_MIP,contra:"Alergia à simeticona."}},
+ {id:108,c:"med",s:"cont",e:"❤️",n:"Losartana potássica 50 mg – genérico",p:"30 comprimidos",price:9.90,tarja:"vermelha",gen:true,cont:true,ativo:"Losartana potássica",dose:"50 mg",qtd:"30 comprimidos",sint:["pressão alta","hipertensão","pressão"],
+  bula:{serve:"Tratamento da pressão alta (hipertensão) e outras indicações conforme prescrição médica.",uso:USO_RX,contra:"Alergia à losartana; gravidez (pode prejudicar o bebê); uso com alisquireno em pessoas com diabetes."}},
+ {id:109,c:"med",s:"cont",e:"❤️",n:"Losartana potássica 50 mg – referência",p:"30 comprimidos",price:39.90,tarja:"vermelha",cont:true,ativo:"Losartana potássica",dose:"50 mg",qtd:"30 comprimidos",sint:["pressão alta","hipertensão"],
+  bula:{serve:"Tratamento da pressão alta (hipertensão) e outras indicações conforme prescrição médica.",uso:USO_RX,contra:"Alergia à losartana; gravidez (pode prejudicar o bebê); uso com alisquireno em pessoas com diabetes."}},
+ {id:110,c:"med",s:"cont",e:"🩸",n:"Metformina 850 mg – genérico",p:"30 comprimidos",price:8.90,tarja:"vermelha",gen:true,cont:true,ativo:"Cloridrato de metformina",dose:"850 mg",qtd:"30 comprimidos",sint:["diabetes","glicose","açúcar no sangue"],
+  bula:{serve:"Controle da glicose no sangue no diabetes tipo 2.",uso:USO_RX,contra:"Alergia à metformina; insuficiência grave dos rins; acidose metabólica; consumo excessivo de álcool. Avise o médico antes de exames com contraste iodado."}},
+ {id:111,c:"med",s:"cont",e:"🫀",n:"Sinvastatina 20 mg – genérico",p:"30 comprimidos",price:9.90,tarja:"vermelha",gen:true,cont:true,ativo:"Sinvastatina",dose:"20 mg",qtd:"30 comprimidos",sint:["colesterol","triglicerídeos"],
+  bula:{serve:"Redução do colesterol e dos triglicerídeos no sangue.",uso:USO_RX,contra:"Alergia à sinvastatina; doença ativa do fígado; gravidez e amamentação; uso junto com alguns antifúngicos e antibióticos sem orientação médica."}},
+ {id:112,c:"med",s:"cont",e:"⬛",n:"Medicamentos controlados (tarja preta)",p:"Somente na loja física",price:null,tarja:"preta",ativo:"Diversos",dose:"—",qtd:"—",sint:["controlado","tarja preta","receita azul","receita amarela"],
+  b:"Medicamentos sujeitos a controle especial (Portaria 344/98) não podem ser vendidos pelo app. Compre na loja, apresentando a receita original, que fica retida."},
+
+ {id:1,c:"dermo",s:"solar",e:"☀️",n:"Protetor solar facial FPS 50",p:"50 g",price:59.90,old:69.90,flash:8,sint:["sol","protetor","pele","mancha"],b:"Toque seco e alta proteção UVA/UVB. Ideal para o dia a dia."},
+ {id:2,c:"dermo",s:"solar",e:"🏖️",n:"Protetor solar corporal FPS 30",p:"200 mL",price:49.90,promo:"2a50",sint:["sol","praia","protetor"],b:"Resistente à água. Reaplique a cada 2 horas e após o banho de mar ou piscina."},
+ {id:3,c:"dermo",s:"rosto",e:"💧",n:"Água micelar",p:"200 mL",price:29.90,old:34.90,flash:12,sint:["maquiagem","limpeza"],b:"Remove maquiagem e impurezas sem enxágue."},
+ {id:4,c:"dermo",s:"rosto",e:"🫧",n:"Gel de limpeza facial",p:"150 mL",price:39.90,sint:["oleosidade","espinha","acne"],b:"Limpeza suave para pele oleosa ou mista."},
+ {id:5,c:"dermo",s:"corpo",e:"🧴",n:"Hidratante corporal",p:"400 mL",price:24.90,promo:"3x2",sint:["pele seca","ressecamento"],b:"Hidratação prolongada para pele seca."},
+ {id:6,c:"saude",s:"vit",e:"🍊",n:"Vitamina C 1 g efervescente",p:"10 comprimidos",price:12.90,old:16.90,flash:15,sint:["imunidade","gripe","vitamina"],b:"Auxilia no funcionamento do sistema imunológico."},
+ {id:7,c:"saude",s:"vit",e:"🌞",n:"Vitamina D3 2.000 UI",p:"30 cápsulas",price:29.90,promo:"2a50",sint:["ossos","imunidade","vitamina"],b:"Auxilia na saúde dos ossos e na imunidade."},
+ {id:8,c:"saude",s:"vit",e:"⚡",n:"Polivitamínico A-Z",p:"60 comprimidos",price:44.90,sint:["cansaço","vitamina"],b:"Vitaminas e minerais para o dia a dia."},
+ {id:9,c:"saude",s:"vit",e:"🐟",n:"Ômega 3",p:"60 cápsulas",price:39.90,old:49.90,flash:6,sint:["coração","colesterol"],b:"Fonte de EPA e DHA."},
+ {id:10,c:"saude",s:"socorro",e:"🩹",n:"Curativos adesivos",p:"40 unidades",price:9.90,sint:["corte","machucado","ferida"],b:"Para pequenos cortes e ferimentos."},
+ {id:11,c:"saude",s:"socorro",e:"🧪",n:"Álcool 70%",p:"1 litro",price:11.90,sint:["limpeza","higienização"],b:"Antissepsia de superfícies e das mãos."},
+ {id:12,c:"saude",s:"socorro",e:"🦟",n:"Repelente spray",p:"100 mL",price:22.90,old:26.90,flash:10,sint:["mosquito","dengue","picada"],b:"Proteção contra mosquitos. Reaplique conforme a embalagem."},
+ {id:13,c:"saude",s:"aparelhos",e:"🌡️",n:"Termômetro digital",p:"1 unidade",price:24.90,old:29.90,flash:4,sint:["febre","temperatura"],b:"Leitura rápida e precisa."},
+ {id:14,c:"saude",s:"aparelhos",e:"🩺",n:"Medidor de pressão de pulso",p:"1 unidade",price:129.90,sint:["pressão","hipertensão"],b:"Aparelho digital automático. Use sentado, com o braço apoiado na altura do coração."},
+ {id:15,c:"beleza",s:"make",e:"💄",n:"Batom hidratante",p:"3,6 g",price:19.90,sint:["boca","lábios"],b:"Cor e hidratação."},
+ {id:16,c:"beleza",s:"unhas",e:"💅",n:"Esmalte",p:"Diversas cores",price:7.90,promo:"3x2",sint:["unha"],b:"Secagem rápida. Informe a cor nas observações."},
+ {id:17,c:"hig",s:"bucal",e:"🪥",n:"Creme dental",p:"90 g",price:4.99,promo:"3x2",sint:["dente","boca"],b:"Proteção anticáries e hálito fresco."},
+ {id:18,c:"hig",s:"bucal",e:"🦷",n:"Escova de dente macia",p:"1 unidade",price:9.90,sint:["dente"],b:"Cerdas macias para gengivas sensíveis."},
+ {id:19,c:"hig",s:"banho",e:"🧼",n:"Sabonete líquido",p:"250 mL",price:14.90,sint:["banho"],b:"Limpeza suave para o dia a dia."},
+ {id:20,c:"hig",s:"banho",e:"🌸",n:"Desodorante aerosol",p:"150 mL",price:16.90,old:19.90,promo:"2a50",sint:["suor","axila"],b:"Proteção prolongada."},
+ {id:21,c:"hig",s:"intima",e:"🌷",n:"Absorvente com abas",p:"8 unidades",price:6.90,promo:"3x2",sint:["menstruação"],b:"Proteção e conforto."},
+ {id:22,c:"bebe",s:"fraldas",e:"👶",n:"Fralda infantil",p:"Pacote – tamanhos P ao XXG",price:54.90,promo:"2a50",sint:["bebê","fralda"],b:"Absorção prolongada e conforto. Informe o tamanho nas observações."},
+ {id:23,c:"bebe",s:"fraldas",e:"🧻",n:"Lenço umedecido",p:"100 unidades",price:12.90,old:15.90,promo:"3x2",sint:["bebê"],b:"Sem álcool, para pele sensível."},
+ {id:24,c:"bebe",s:"cuidados",e:"🧸",n:"Pomada para assaduras",p:"45 g",price:19.90,sint:["assadura","bebê"],b:"Proteção contra assaduras."},
+ {id:25,c:"conv",s:"bebidas",e:"🥤",n:"Isotônico",p:"500 mL",price:6.90,promo:"3x2",sint:["hidratação","bebida"],b:"Repõe líquidos e sais minerais."},
+ {id:26,c:"conv",s:"bebidas",e:"💦",n:"Água mineral sem gás",p:"500 mL",price:2.50,promo:"3x2",sint:["água"],b:"Água mineral natural."},
+ {id:27,c:"conv",s:"snacks",e:"🍫",n:"Barra de cereal",p:"25 g",price:2.99,promo:"3x2",sint:["lanche"],b:"Lanche prático."},
+];
+const PROMO_TXT={"3x2":"Leve 3, pague 2","2a50":"50% na 2ª unidade"};
+
+const BANNERS=[
+ {t:"Dezembro Laranja",d:"Proteja sua pele: protetores solares para toda a família",e:"☀️",bg:"linear-gradient(120deg,#C2410C,#F97316)",go:"sub:solar",tag:"Campanha",cta:"Ver protetores"},
+ {t:"Envie sua receita",d:"O farmacêutico confere e monta sua sacola",e:"🧾",bg:"linear-gradient(120deg,#B5020A,#FF3B3B)",go:"tab:rx",tag:"Mais prático",cta:"Enviar agora"},
+ {t:"Ofertas relâmpago",d:"Descontos que acabam hoje à meia-noite",e:"⚡",bg:"linear-gradient(120deg,#1B1B1F,#4A4A55)",go:"list:flash",tag:"Só hoje",cta:"Aproveitar"},
+ {t:"Ganhe pontos",d:"Cada R$ 1,00 vira 1 ponto para trocar por brindes",e:"⭐",bg:"linear-gradient(120deg,#0E7A3E,#22B35E)",go:"page:fid",tag:"Fidelidade",cta:"Saiba mais"},
+ {t:"Mamãe & Bebê",d:"Fraldas e lenços com 50% na 2ª unidade",e:"🍼",bg:"linear-gradient(120deg,#1E5BD8,#5EA2FF)",go:"cat:bebe",tag:"Leve mais",cta:"Ver ofertas"},
+];
+const QA=[
+ {n:"Enviar receita",e:"🧾",go:"tab:rx",hl:1},{n:"Convênios e PBM",e:"💳",go:"page:conv"},{n:"Dermo",e:"🧴",go:"cat:dermo"},
+ {n:"Infantil",e:"🍼",go:"cat:bebe"},{n:"Genéricos",e:"🅶",go:"list:gen"},{n:"Serviços",e:"🩺",go:"page:svc"},{n:"Lembretes",e:"⏰",go:"page:rem"},
+];
+const SERVICOS=[
+ {e:"❤️",n:"Aferição de pressão arterial",d:"Medição rápida com orientação do farmacêutico."},
+ {e:"🩸",n:"Teste de glicemia",d:"Glicose capilar com resultado na hora."},
+ {e:"💉",n:"Aplicação de injetáveis",d:"Feita por profissional, mediante receita médica."},
+ {e:"🗣️",n:"Orientação farmacêutica",d:"Dúvidas sobre uso, horários e interações de medicamentos."},
+ {e:"✨",n:"Colocação de brincos",d:"Procedimento higiênico e seguro."},
+ {e:"🧪",n:"Testes rápidos",d:"Quando disponíveis. Consulte a equipe antes de vir."},
+];
+const PBMS=["Vidalink","Funcional Card","e-Pharma","Orizon","Programa do laboratório (outro)"];
+</script>
+<script>
+{
+/* ================== UTILIDADES ================== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const R=v=>"R$ "+(Math.round(v*100)/100).toFixed(2).replace(".",",");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const cat=id=>CATS.find(c=>c.id===id)||CATS[0];
+const subName=s=>{for(const c of CATS)for(const [k,n] of c.subs)if(k===s)return n;return""};
+const subCat=s=>CATS.find(c=>c.subs.some(x=>x[0]===s));
+const prod=id=>P.find(p=>p.id===id);
+const store={get(k,d){try{const v=localStorage.getItem("pj_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("pj_"+k,JSON.stringify(v))}catch(e){}}};
+const wa=t=>`https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(t)}`;
+const isNative=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const plug=n=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins[n];
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("on"),2200)}
+function haptic(ms=12){try{const H=plug("Haptics");if(H)H.impact({style:ms>30?"MEDIUM":"LIGHT"});else if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+function spNow(){return new Date(new Date().toLocaleString("en-US",{timeZone:"America/Sao_Paulo"}))}
+function isOpen(){const d=spNow(),h=d.getHours()+d.getMinutes()/60,[o,c]=HOURS[d.getDay()];return{open:h>=o&&h<c,o,c,h,day:d.getDay()}}
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parseYmd=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const dm=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+const DIAS=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
+
+/* ================== ESTADO ================== */
+let cart=store.get("cart",[]);
+let orders=store.get("orders",[]);
+let prefs=Object.assign({mode:"expressa",addrs:[],addrIdx:0,nome:"",tel:"",big:false},store.get("prefs",{}));
+if(prefs.mode==="delivery")prefs.mode="expressa";
+if(prefs.rua&&!prefs.addrs.length){prefs.addrs=[{rua:prefs.rua,bairro:prefs.bairro||"Riacho Grande"}];delete prefs.rua}
+let favs=store.get("favs",[]),convs=store.get("convs",[]),rems=store.get("rems",[]),rxHist=store.get("rxhist",[]);
+let pay="Pix",hist=["home"],rxFiles=[],listState=null,pageStack=[];
+const save=()=>{store.set("cart",cart);store.set("orders",orders);store.set("prefs",prefs);store.set("favs",favs);store.set("convs",convs);store.set("rems",rems);store.set("rxhist",rxHist)};
+document.documentElement.classList.toggle("big",!!prefs.big);
+
+/* ================== PREÇOS E PROMOÇÕES ================== */
+function lineCalc(p,q){
+  if(p.price==null)return{full:0,net:0,disc:0};
+  const full=p.price*q;let net=full;
+  if(p.promo==="3x2")net=p.price*(q-Math.floor(q/3));
+  if(p.promo==="2a50")net=full-Math.floor(q/2)*p.price*.5;
+  return{full,net,disc:full-net};
+}
+function totals(payMethod){
+  let full=0,net=0;
+  cart.forEach(i=>{const p=prod(i.id);if(!p)return;const l=lineCalc(p,i.q);full+=l.full;net+=l.net});
+  const deliv=prefs.mode!=="retirada";
+  let fee=deliv?CFG.taxaEntrega:0;
+  if(deliv&&CFG.freteGratisAcima!=null&&net>=CFG.freteGratisAcima)fee=0;
+  const pix=payMethod==="Pix"&&CFG.descontoPix?net*CFG.descontoPix/100:0;
+  return{full,net,promo:full-net,fee,pix,total:net-pix+(fee||0)};
+}
+const count=()=>cart.reduce((s,i)=>s+i.q,0);
+const hasConsult=()=>cart.some(i=>{const p=prod(i.id);return p&&p.price==null});
+const rxItems=()=>cart.filter(i=>{const p=prod(i.id);return p&&p.tarja==="vermelha"});
+const points=()=>orders.reduce((s,o)=>s+Math.floor(o.total||0),0);
+
+/* ================== CARDS ================== */
+function priceHTML(p,big){
+  if(p.price==null)return`<span class="pr"><span class="cs">${p.tarja==="preta"?"Só na loja":"Consultar"}</span></span>`;
+  const pix=CFG.descontoPix?`<span class="pix">${R(p.price*(1-CFG.descontoPix/100))} no Pix</span>`:"";
+  return`<span class="pr">${p.old?`<s>De ${R(p.old)}</s>`:""}<b>${p.old?"Por ":""}${R(p.price)}</b></span>${pix}`;
+}
+function badgesHTML(p){
+  const off=p.old?Math.round((1-p.price/p.old)*100):0;
+  return`<span class="badges">${off?`<span class="off">-${off}%</span>`:""}${p.promo?`<span class="promo">${PROMO_TXT[p.promo]}</span>`:""}${p.tarja==="vermelha"?`<span class="tj">Receita</span>`:p.tarja==="preta"?`<span class="tj preta">Tarja preta</span>`:""}</span>`;
+}
+function card(p,opt={}){
+  const q=(cart.find(i=>i.id===p.id)||{}).q||0,f=favs.includes(p.id);
+  const stock=opt.flash&&p.flash?`<span class="stock" aria-hidden="true"><i style="width:${Math.max(8,Math.min(100,p.flash/20*100))}%"></i></span><span class="stock-l">Restam ${p.flash}</span>`:"";
+  return`<div class="pc" data-p="${p.id}" role="button" tabindex="0" aria-label="${esc(p.n)}">
+    ${badgesHTML(p)}<button class="fav ${f?"on":""}" data-fav="${p.id}" aria-label="${f?"Remover dos":"Adicionar aos"} favoritos" aria-pressed="${f}">${f?"♥":"♡"}</button>
+    <span class="im" aria-hidden="true">${p.e}</span>
+    <span class="nm">${esc(p.n)}</span><span class="ps">${esc(p.p)}</span>
+    ${priceHTML(p)}${stock}
+    ${q?`<span class="qbadge" aria-label="${q} na sacola">${q}</span>`:""}
+    ${p.tarja==="preta"?`<button class="add lock" data-p="${p.id}" aria-label="Ver detalhes">🔒</button>`:`<button class="add" data-add="${p.id}" aria-label="Adicionar ${esc(p.n)} à sacola">+</button>`}</div>`;
+}
+const skel=n=>Array.from({length:n},()=>`<div class="pc" aria-hidden="true"><span class="im sk" style="border:0"></span><span class="sk" style="height:14px;width:90%"></span><span class="sk" style="height:12px;width:60%"></span><span class="sk" style="height:18px;width:50%;margin-top:6px"></span></div>`).join("");
+
+/* ================== BUSCA ================== */
+function searchProducts(t){
+  const q=norm(t).trim();if(!q)return[];
+  const words=q.split(/\s+/);
+  return P.map(p=>{
+    let sc=0,why="";
+    const nm=norm(p.n),at=norm(p.ativo),sy=(p.sint||[]).map(norm),cn=norm(cat(p.c).n+" "+subName(p.s));
+    if(nm.includes(q)){sc+=5;why=""}else if(words.every(w=>nm.includes(w)))sc+=4;
+    if(at&&at.includes(q)){sc+=4;why=why||"Princípio ativo: "+p.ativo}
+    const s=sy.find(x=>x.includes(q))||sy.filter(x=>q.includes(x)).sort((a,b)=>b.length-a.length)[0]||sy.find(x=>x.startsWith(q.slice(0,Math.max(3,q.length-2))));if(s){sc+=3;why=why||"Indicado para: "+(p.sint[sy.indexOf(s)])}
+    if(cn.includes(q)){sc+=1;why=why||cat(p.c).n}
+    if(!sc&&words.every(w=>(nm+" "+at+" "+sy.join(" ")+" "+norm(p.b)).includes(w))){sc=1;why=why||"Relacionado"}
+    if(p.ean&&p.ean===t.trim())sc=10;
+    return{p,sc,why};
+  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc||((a.p.price??999)-(b.p.price??999)));
+}
+const POPULAR=["dor de cabeça","alergia","protetor solar","pressão alta","fralda","vitamina C"];
+function hl(text,q){const n=norm(text),i=n.indexOf(norm(q));if(!q||i<0)return esc(text);return esc(text.slice(0,i))+"<mark>"+esc(text.slice(i,i+q.length))+"</mark>"+esc(text.slice(i+q.length))}
+function renderSugg(){
+  const t=$("#q").value.trim(),box=$("#sugg");
+  if(!t){box.innerHTML=`<div style="padding:10px 14px 4px;font-size:.8rem;color:var(--muted);font-weight:700">Buscas populares</div>`+POPULAR.map(s=>`<button data-sq="${esc(s)}"><i>🔎</i><span><b>${esc(s)}</b></span></button>`).join("");box.hidden=false;return}
+  const r=searchProducts(t).slice(0,6);
+  box.innerHTML=r.map(({p,why})=>`<button data-p="${p.id}" role="option"><i aria-hidden="true">${p.e}</i><span><b>${hl(p.n,t)}</b><small>${esc(why||p.p)}</small></span></button>`).join("")+`<button data-sq="${esc(t)}"><i>🔎</i><span><b>Ver todos os resultados</b><small>para “${esc(t)}”</small></span></button>`;
+  box.hidden=false;
+}
+function doSearch(t){
+  t=t.trim();if(!t)return;$("#sugg").hidden=true;$("#q").blur();
+  const r=searchProducts(t).map(x=>x.p);
+  openList({type:"search",title:`“${t}”`,items:r,q:t});
+}
+
+/* ================== HOME ================== */
+let bIdx=0;
+function renderBanners(){
+  $("#banners").innerHTML=BANNERS.map((b,i)=>`<button class="bn" data-go="${b.go}" style="background:${b.bg}" aria-label="${esc(b.t)}: ${esc(b.d)}"><span class="tag">${b.tag}</span><b>${b.t}</b><span>${b.d}</span><span class="go">${b.cta} →</span><span class="em" aria-hidden="true">${b.e}</span></button>`).join("");
+  $("#bDots").innerHTML=BANNERS.map((b,i)=>`<button data-dot="${i}" aria-label="Banner ${i+1}" class="${i?"":"on"}"></button>`).join("");
+}
+function renderQA(){$("#qa").innerHTML=QA.map(a=>`<button data-go="${a.go}" class="${a.hl?"hl":""}"><i aria-hidden="true">${a.e}</i>${a.n}</button>`).join("")}
+function renderRebuy(){
+  const ids=[];orders.forEach(o=>o.items.forEach(i=>{const p=prod(i.id);if(p&&p.tarja!=="preta"&&!ids.includes(i.id))ids.push(i.id)}));
+  if(!ids.length){$("#rebuySec").innerHTML="";return}
+  $("#rebuySec").innerHTML=`<div class="sec"><h2><span>Compre novamente<small>Seus últimos itens em 1 toque</small></span><button class="lk" data-again="0">Repetir último pedido</button></h2><div class="hrow">${ids.slice(0,10).map(id=>{const p=prod(id);return`<div class="rb"><span class="im" aria-hidden="true">${p.e}</span><span style="flex:1"><b>${esc(p.n)}</b><small>${p.price!=null?R(p.price):"Consultar"}</small></span><button class="add" data-add="${p.id}" aria-label="Adicionar ${esc(p.n)}">+</button></div>`}).join("")}</div></div>`;
+}
+function remInfo(r){
+  const perDay=Math.max(1,r.times.length)*(r.dose||1),days=Math.max(1,Math.floor((r.box||30)/perDay)),end=new Date(parseYmd(r.start).getTime()+days*864e5),left=Math.round((end-today())/864e5);
+  return{days,end,left:Math.max(0,left),pct:Math.max(0,Math.min(100,left/days*100))};
+}
+function renderRefill(){
+  const low=rems.map(r=>({r,i:remInfo(r)})).filter(x=>x.i.left<=5).sort((a,b)=>a.i.left-b.i.left);
+  if(!low.length){$("#refillAlert").innerHTML="";return}
+  const {r,i}=low[0];
+  $("#refillAlert").innerHTML=`<div class="alert" role="alert"><span style="font-size:1.5rem" aria-hidden="true">⏰</span><span><b>${esc(r.nome)} ${i.left?`acaba em ${i.left} dia${i.left>1?"s":""}`:"acabou"}</b>Garanta a próxima caixa${low.length>1?` · +${low.length-1} remédio${low.length>2?"s":""}`:""}</span><button data-refill="${r.id}">Recomprar</button></div>`;
+}
+function renderHome(loading){
+  if(loading){$("#flash").innerHTML=skel(3);$("#combos").innerHTML=skel(3);$("#grid").innerHTML=skel(4);return}
+  const fl=P.filter(p=>p.flash&&p.old);$("#flashSec").hidden=!fl.length;$("#flash").innerHTML=fl.map(p=>card(p,{flash:1})).join("");
+  const cb=P.filter(p=>p.promo);$("#comboSec").hidden=!cb.length;$("#combos").innerHTML=cb.map(p=>card(p)).join("");
+  const TOP=[1,6,101,3,22,105,9,17,13,103,12,2],top=TOP.map(prod).filter(Boolean);$("#grid").innerHTML=(top.length>=6?top:P.filter(p=>p.tarja!=="preta").slice(0,12)).map(p=>card(p)).join("");
+  renderRebuy();renderRefill();
+  $("#demoBar").hidden=!CFG.catalogoDemo;
+}
+function tickTimer(){
+  const n=spNow(),end=new Date(n);end.setHours(24,0,0,0);let s=Math.max(0,Math.floor((end-n)/1000));
+  const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=v=>String(v).padStart(2,"0");
+  $("#timer").innerHTML=`<span>${p(h)}</span>:<span>${p(m)}</span>:<span>${p(x)}</span>`;
+}
+function renderStatus(){
+  const s=isOpen(),e=$("#openSt");
+  e.textContent=s.open?`Aberto até ${s.c}h`:`Fechado · abre ${s.h<s.o?"hoje":"amanhã"} às ${s.h<s.o?s.o:HOURS[(s.day+1)%7][0]}h`;e.classList.toggle("off",!s.open);
+  $("#etaTxt").textContent=prefs.mode==="retirada"?"Retirada grátis na loja":prefs.mode==="agendada"?"Entrega agendada":(s.open?`Entrega em ${CFG.tempoEntrega}`:"Peça agora, confirmamos ao abrir");
+}
+function curAddr(){return prefs.addrs[prefs.addrIdx]||null}
+function renderAddr(){
+  const a=curAddr();
+  $("#modeLbl").textContent=prefs.mode==="retirada"?"Retirar em":"Entregar em";
+  $("#addrLbl").textContent=prefs.mode==="retirada"?"Loja · Av. Araguaia, 175":(a?`${a.rua} – ${a.bairro}`:"Informe seu endereço");
+  renderStatus();
+}
+function renderCartBits(){
+  const n=count(),t=totals();
+  $("#hdCount").hidden=!n;$("#hdCount").textContent=n;
+  $("#cartbar").classList.toggle("on",n>0&&["home","list","cats"].includes(hist.at(-1)));
+  $("#cbCount").textContent=n;$("#cbTotal").textContent=hasConsult()&&!t.net?"A consultar":R(t.net)+(hasConsult()?" +":"");
+  $("#nbOrders").hidden=!orders.length;$("#nbOrders").textContent=orders.length;
+}
+function refreshCards(){
+  $$(".pc[data-p]").forEach(el=>{const p=prod(+el.dataset.p);if(!p)return;const tmp=document.createElement("div");tmp.innerHTML=card(p,{flash:!!el.querySelector(".stock")});el.replaceWith(tmp.firstElementChild)});
+  renderCartBits();
+}
+
+/* ================== CATEGORIAS E LISTAS ================== */
+function renderCats(){
+  $("#catGrid").innerHTML=CATS.map(c=>`<button class="cg" data-go="cat:${c.id}"><i style="background:${c.bg}" aria-hidden="true">${c.e}</i><b>${c.n}</b><small>${c.subs.map(s=>s[1]).join(" · ")}</small></button>`).join("");
+}
+function openList(st){listState=st;renderList();show("list")}
+function renderList(){
+  const st=listState;if(!st)return;let items=st.items,chips="";
+  if(st.type==="cat"){
+    const c=cat(st.cat);items=P.filter(p=>p.c===c.id&&(!st.sub||p.s===st.sub));
+    chips=`<button class="chip ${!st.sub?"on":""}" data-sub="">Tudo</button>`+c.subs.map(([k,n])=>`<button class="chip ${st.sub===k?"on":""}" data-sub="${k}">${n}</button>`).join("");
+    st.title=c.n;
+  }
+  if(st.type==="flash")items=P.filter(p=>p.flash&&p.old);
+  if(st.type==="combo")items=P.filter(p=>p.promo);
+  if(st.type==="gen")items=P.filter(p=>p.gen);
+  if(st.type==="fav")items=P.filter(p=>favs.includes(p.id));
+  $("#lTitle").textContent=st.title;$("#lChips").innerHTML=chips;$("#lChips").hidden=!chips;
+  $("#lInfo").textContent=st.type==="gen"?"Genéricos têm o mesmo princípio ativo, dose e eficácia do medicamento de referência, com preço menor.":st.type==="combo"?"O desconto é aplicado automaticamente na sacola.":st.type==="flash"?"Preços válidos até a meia-noite de hoje ou enquanto durar o estoque.":`${items.length} produto${items.length===1?"":"s"}`;
+  $("#lGrid").innerHTML=items.length?items.map(p=>card(p,{flash:st.type==="flash"})).join(""):
+    st.type==="fav"?`<div class="empty" style="grid-column:1/-1"><div class="e">♡</div>Toque no coração dos produtos para salvá-los aqui.</div>`:
+    `<div class="empty" style="grid-column:1/-1"><div class="e">🔎</div>Não encontramos ${st.q?`“${esc(st.q)}”`:"produtos"} no app.<br>Temos muito mais na loja!<br><br><a class="btn full" href="${wa(CFG.saudacao+" Vocês têm "+(st.q||"")+"?")}" target="_blank" rel="noopener">Perguntar no WhatsApp</a></div>`;
+}
+
+/* ================== NAVEGAÇÃO ================== */
+const NAVTABS=["home","cats","rx","orders","profile"];
+function show(tab,push=true){
+  closeAll();$("#sugg").hidden=true;
+  $$(".screen").forEach(s=>s.classList.toggle("on",s.id==="s-"+tab));
+  $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+  if(NAVTABS.includes(tab)){hist=tab==="home"?["home"]:["home",tab];pageStack=[]}
+  else if(push&&hist.at(-1)!==tab)hist.push(tab);
+  ({cart:renderCart,check:renderCheck,orders:renderOrders,profile:renderProfile,rx:renderRx,cats:renderCats,list:renderList})[tab]?.();
+  renderCartBits();window.scrollTo(0,0);
+}
+function back(){
+  if(hist.at(-1)==="page"&&pageStack.length>1){pageStack.pop();renderPage(pageStack.at(-1));return}
+  if(hist.at(-1)==="page")pageStack=[];
+  hist.pop();const t=hist.at(-1)||"home";
+  if(t==="page"&&pageStack.length){renderPage(pageStack.at(-1))}
+  show(t,false);
+}
+function go(a){
+  const [k,v]=a.split(":");
+  if(k==="tab")show(v);
+  else if(k==="cat")openList({type:"cat",cat:v});
+  else if(k==="sub"){const c=subCat(v);openList({type:"cat",cat:c.id,sub:v})}
+  else if(k==="list")openList({type:v,title:{flash:"Ofertas relâmpago",combo:"Leve mais, pague menos",gen:"Genéricos",fav:"Favoritos"}[v]});
+  else if(k==="page")openPage(v);
+}
+
+/* ================== SACOLA ================== */
+function flyFrom(el,emoji){
+  try{
+    const tgt=($("#cartbar").classList.contains("on")?$("#cartbar"):$("#hdCart"));if(!el||!tgt||!tgt.offsetParent)return;
+    const a=el.getBoundingClientRect(),b=tgt.getBoundingClientRect(),f=document.createElement("span");
+    f.className="fly";f.textContent=emoji;f.style.left=a.left+"px";f.style.top=a.top+"px";document.body.appendChild(f);
+    requestAnimationFrame(()=>{f.style.transform=`translate(${b.left+b.width/2-a.left-12}px,${b.top+b.height/2-a.top-12}px) scale(.5)`;f.style.opacity=".2"});
+    setTimeout(()=>{f.remove();tgt.classList.remove("bump");void tgt.offsetWidth;tgt.classList.add("bump")},620);
+  }catch(e){}
+}
+function addToCart(id,q=1,note,el){
+  const p=prod(id);if(!p||p.tarja==="preta")return;
+  const it=cart.find(i=>i.id===id);if(it){it.q+=q;if(note)it.note=note}else cart.push({id,q,note:note||""});
+  save();haptic(10);flyFrom(el,p.e);
+  toast(p.tarja==="vermelha"?"Adicionado · envie a receita depois":"Adicionado à sacola");
+  refreshCards();
+}
+function changeQty(id,d){const it=cart.find(i=>i.id===id);if(!it)return;it.q+=d;if(it.q<=0)cart=cart.filter(i=>i.id!==id);save();renderCart();renderCartBits()}
+function promoHint(p,q){
+  if(p.promo==="3x2"&&q%3===2)return"Adicione mais 1 e leve 1 grátis";
+  if(p.promo==="2a50"&&q%2===1)return"Leve mais 1 com 50% de desconto";
+  return"";
+}
+function summaryHTML(t,withPix){
+  const deliv=prefs.mode!=="retirada";
+  return`<div><span class="mut">Subtotal</span><span>${R(t.full)}${hasConsult()?" + a consultar":""}</span></div>
+  ${t.promo?`<div class="dsc"><span>Descontos das promoções</span><span>− ${R(t.promo)}</span></div>`:""}
+  ${withPix&&t.pix?`<div class="dsc"><span>Desconto Pix (${CFG.descontoPix}%)</span><span>− ${R(t.pix)}</span></div>`:""}
+  <div><span class="mut">${deliv?"Entrega":"Retirada na loja"}</span><span>${!deliv||t.fee===0?"Grátis":t.fee==null?"A combinar":R(t.fee)}</span></div>
+  <div class="tt"><span>Total estimado</span><span>${R(t.total)}${deliv&&t.fee==null?" + entrega":""}</span></div>`;
+}
+function renderCart(){
+  const b=$("#cartBody");
+  if(!cart.length){b.innerHTML=`<div class="empty"><div class="e">🛍️</div><b>Sua sacola está vazia</b><br>Adicione produtos ou envie sua receita.<br><br><button class="btn full" data-tab="home">Ver produtos</button><button class="btn ghost full" style="margin-top:8px" data-tab="rx">Enviar receita</button></div>`;return}
+  const t=totals(),falta=Math.max(0,CFG.pedidoMinimo-t.net),deliv=prefs.mode!=="retirada";
+  const fg=deliv&&CFG.freteGratisAcima!=null&&t.net<CFG.freteGratisAcima?`<div class="note g">Faltam ${R(CFG.freteGratisAcima-t.net)} para entrega grátis.</div>`:"";
+  b.innerHTML=`<div class="block"><h4>Itens</h4>${cart.map(i=>{const p=prod(i.id);if(!p)return"";const l=lineCalc(p,i.q),h=promoHint(p,i.q);return`<div class="ci-row"><span class="im" aria-hidden="true">${p.e}</span><div class="tx"><b>${esc(p.n)}</b><small>${p.price!=null?R(l.net):"Consultar"}${l.disc?` <span class="gain">· economia ${R(l.disc)}</span>`:""}</small>${p.promo?`<small class="gain">${PROMO_TXT[p.promo]}${h?" · "+h:""}</small>`:""}${p.tarja==="vermelha"?`<small style="color:#B91C1C;font-weight:700">Exige receita</small>`:""}${i.note?`<small>Obs.: ${esc(i.note)}</small>`:""}</div><div class="qty"><button data-dec="${p.id}" aria-label="${i.q>1?"Diminuir":"Remover"}">${i.q>1?"−":"🗑"}</button><span aria-live="polite">${i.q}</span><button data-inc="${p.id}" aria-label="Aumentar">+</button></div></div>`}).join("")}
+    <button style="color:var(--red);font-weight:700;min-height:48px" data-tab="home">+ Adicionar mais itens</button></div>
+  <div class="block"><h4>Resumo</h4><div class="sum">${summaryHTML(t,false)}</div>
+    ${CFG.descontoPix?`<div class="note g">Pague no Pix e ganhe ${CFG.descontoPix}% de desconto (escolha no próximo passo).</div>`:""}
+    ${deliv&&falta>0?`<div class="note y">Faltam ${R(falta)} para o pedido mínimo de entrega (${R(CFG.pedidoMinimo)}). Ou escolha retirar na loja.</div>`:""}${fg}
+    <div class="note r">⭐ Você acumula cerca de ${Math.floor(t.net)} pontos no Programa de Fidelidade.</div>
+    ${rxItems().length?`<div class="note b">🧾 Você tem ${rxItems().length} item(ns) que exigem receita. <button data-tab="rx" style="font-weight:800;text-decoration:underline;min-height:32px">Enviar receita agora</button></div>`:""}</div>
+  <div style="padding:14px 16px 24px"><button class="btn full" id="goCheck" ${deliv&&falta>0?"disabled":""}>Continuar</button></div>`;
+}
+
+/* ================== CHECKOUT ================== */
+function slotsFor(d){
+  const [o,c]=HOURS[d.getDay()],out=[],now=spNow(),isToday=ymd(d)===ymd(today());
+  for(let h=o;h+2<=c;h+=2){if(isToday&&h<=now.getHours()+1)continue;out.push(`${String(h).padStart(2,"0")}h às ${String(h+2).padStart(2,"0")}h`)}
+  return out;
+}
+function fillSched(){
+  const days=[];for(let k=0;k<7&&days.length<6;k++){const d=new Date(today().getTime()+k*864e5);if(slotsFor(d).length)days.push(d)}
+  const cur=$("#fDia").value;
+  $("#fDia").innerHTML=days.map((d,k)=>`<option value="${ymd(d)}">${ymd(d)===ymd(today())?"Hoje":ymd(d)===ymd(new Date(today().getTime()+864e5))?"Amanhã":DIAS[d.getDay()]} · ${dm(d)}</option>`).join("");
+  if(cur&&days.some(d=>ymd(d)===cur))$("#fDia").value=cur;
+  fillHours();
+}
+function fillHours(){const v=$("#fDia").value;if(!v)return;$("#fHora").innerHTML=slotsFor(parseYmd(v)).map(s=>`<option>${s}</option>`).join("")}
+function feeLabel(){return CFG.taxaEntrega==null?"Taxa a combinar":CFG.taxaEntrega===0?"Grátis":R(CFG.taxaEntrega)}
+function renderCheck(){
+  const s=isOpen();
+  const M=[["expressa","Entrega expressa",`Motoboy · ${CFG.tempoEntrega}${s.open?"":" após abrir"} · ${feeLabel()}`],["agendada","Entrega agendada",`Escolha o dia e o horário · ${feeLabel()}`],["retirada","Retirar na loja","Grátis · pronto após a confirmação"]];
+  $("#modeOpts").innerHTML=M.map(([k,n,d])=>`<button type="button" class="opt ${prefs.mode===k?"on":""}" data-mode="${k}" aria-pressed="${prefs.mode===k}"><span class="rd"></span><span>${n}<small>${d}</small></span></button>`).join("");
+  $("#schedFld").hidden=prefs.mode!=="agendada";if(prefs.mode==="agendada")fillSched();
+  $("#addrBlock").hidden=prefs.mode==="retirada";
+  $("#savedAddr").hidden=!prefs.addrs.length;
+  $("#fAddrSel").innerHTML=prefs.addrs.map((a,i)=>`<option value="${i}">${esc(a.rua)} – ${esc(a.bairro)}</option>`).join("")+`<option value="-1">Novo endereço</option>`;
+  const a=curAddr();
+  if(a&&!$("#fRua").value){$("#fAddrSel").value=prefs.addrIdx;fillAddr(a)}
+  if(prefs.nome&&!$("#fNome").value)$("#fNome").value=prefs.nome;if(prefs.tel&&!$("#fTel").value)$("#fTel").value=prefs.tel;
+  const conv=convs.find(c=>c.tipo!=="PBM");
+  const PAY=[["Pix","Pix",CFG.pixChave?"Pague com a chave Pix após a confirmação":"A loja envia a chave após confirmar o valor",CFG.descontoPix?`-${CFG.descontoPix}%`:""],["Cartão","Cartão de crédito ou débito","Maquininha na entrega ou na retirada",""],["Dinheiro","Dinheiro","Informe se precisa de troco",""]];
+  if(conv)PAY.push(["Convênio","Convênio: "+conv.nome,"Sujeito à aprovação do convênio",""]);
+  if(!PAY.some(p=>p[0]===pay))pay="Pix";
+  $("#payOpts").innerHTML=PAY.map(([k,n,d,tag])=>`<button type="button" class="opt ${pay===k?"on":""}" data-pay="${k}" aria-pressed="${pay===k}"><span class="rd"></span><span>${esc(n)}<small>${d}</small></span>${tag?`<span class="tag">${tag}</span>`:""}</button>`).join("");
+  $("#pixBox").innerHTML=pay==="Pix"&&CFG.pixChave?`<div class="copy"><span>Chave Pix:</span><code>${esc(CFG.pixChave)}</code><button type="button" class="btn sm dark" id="cpPix">Copiar</button></div>`:"";
+  $("#trocoFld").hidden=pay!=="Dinheiro";
+  $("#ckSum").innerHTML=summaryHTML(totals(pay),true);
+}
+function fillAddr(a){const m=a.rua.match(/^(.*?)[, ]+(\d+\w*)\s*$/);if(m){$("#fRua").value=m[1];$("#fNum").value=m[2]}else{$("#fRua").value=a.rua;$("#fNum").value=""}$("#fBairro").value=a.bairro||"Riacho Grande"}
+const MODE_TXT={expressa:"🛵 *Entrega expressa*",agendada:"📅 *Entrega agendada*",retirada:"📦 *Retirar na loja*"};
+function buildMsg(o){
+  const L=[CFG.saudacao,"",`🛍️ *PEDIDO ${o.num}*`,""];
+  o.items.forEach(i=>L.push(`• ${i.q}x ${i.n}${i.price!=null?` — ${R(i.net??i.price*i.q)}`:" — consultar"}${i.promo?` (${PROMO_TXT[i.promo]})`:""}${i.note?` · ${i.note}`:""}${i.rx?" 🧾 receita":""}`));
+  L.push("",`Subtotal: ${R(o.full??o.total)}${o.consult?" + itens a consultar":""}`);
+  if(o.promo)L.push(`Descontos das promoções: − ${R(o.promo)}`);
+  if(o.pix)L.push(`Desconto Pix: − ${R(o.pix)}`);
+  L.push(`*Total estimado: ${R(o.total)}*${o.mode!=="retirada"&&o.fee==null?" + entrega":""}`,"");
+  L.push(MODE_TXT[o.mode]||MODE_TXT.expressa);
+  if(o.sched)L.push(`Quando: ${o.sched}`);
+  if(o.mode!=="retirada")L.push(`Endereço: ${o.addr}`);
+  L.push(`💳 Pagamento: ${o.pay}${o.troco?` (troco para R$ ${o.troco})`:""}`,`👤 ${o.nome} · ${o.tel}`);
+  if(o.convs&&o.convs.length)L.push(`🪪 Convênios/PBM: ${o.convs.join("; ")}`);
+  if(o.obs)L.push(`📝 Obs.: ${o.obs}`);
+  if(o.items.some(i=>i.rx))L.push("","🧾 Vou enviar a foto da receita em seguida.");
+  L.push("","Pedido feito pelo app Poupe Já. Aguardo a confirmação do valor e do prazo.");
+  return L.join("\n");
+}
+function submitOrder(e){
+  e.preventDefault();
+  const f=id=>$("#"+id).value.trim(),need=(id,msg)=>{toast(msg);$("#"+id).focus()};
+  if(prefs.mode!=="retirada"){if(!f("fRua"))return need("fRua","Informe a rua");if(!f("fNum"))return need("fNum","Informe o número")}
+  if(!f("fNome"))return need("fNome","Informe seu nome");
+  if(f("fTel").replace(/\D/g,"").length<10)return need("fTel","Informe um celular com DDD");
+  const t=totals(pay);
+  if(prefs.mode!=="retirada"&&t.net<CFG.pedidoMinimo){toast(`Pedido mínimo para entrega: ${R(CFG.pedidoMinimo)}`);return}
+  prefs.nome=f("fNome");prefs.tel=f("fTel");
+  if(prefs.mode!=="retirada"){
+    const rua=`${f("fRua")}, ${f("fNum")}`,bairro=f("fBairro")||"Riacho Grande",ix=prefs.addrs.findIndex(a=>norm(a.rua)===norm(rua));
+    if(ix>=0)prefs.addrIdx=ix;else{prefs.addrs.push({rua,bairro});prefs.addrIdx=prefs.addrs.length-1}
+  }
+  const now=new Date(),num="#"+String(now.getTime()).slice(-5);
+  const o={num,ts:now.getTime(),date:now.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}),mode:prefs.mode,
+    sched:prefs.mode==="agendada"?`${$("#fDia").selectedOptions[0]?.textContent||""}, ${f("fHora")}`:"",
+    addr:`${f("fRua")}, ${f("fNum")}${f("fComp")?" – "+f("fComp"):""} – ${f("fBairro")}`,pay:pay==="Convênio"?"Convênio ("+(convs.find(c=>c.tipo!=="PBM")||{}).nome+")":pay,troco:pay==="Dinheiro"?f("fTroco"):"",nome:prefs.nome,tel:prefs.tel,obs:f("fObs"),
+    convs:convs.map(c=>`${c.tipo}: ${c.nome}${c.num?" nº "+c.num:""}`),
+    items:cart.map(i=>{const p=prod(i.id),l=lineCalc(p,i.q);return{id:p.id,n:p.n,q:i.q,price:p.price,net:l.net,promo:p.promo||"",note:i.note,rx:p.tarja==="vermelha"}}),
+    full:t.full,promo:t.promo,pix:t.pix,fee:t.fee,total:t.total,consult:hasConsult(),done:false};
+  orders.unshift(o);cart=[];save();
+  $("#okNum").textContent=num;$("#okWa").href=wa(buildMsg(o));
+  $("#ckForm").reset();show("ok");hist=["home","ok"];haptic(30);
+}
+
+/* ================== PEDIDOS / RASTREIO ================== */
+function renderOrders(){
+  const b=$("#ordersBody");
+  if(!orders.length){b.innerHTML=`<div class="empty"><div class="e">🧾</div><b>Nenhum pedido ainda</b><br>Seus pedidos ficam salvos aqui neste aparelho.<br><br><button class="btn full" data-tab="home">Começar a comprar</button></div>`;return}
+  b.innerHTML=`<p class="note b" style="margin:12px 16px 0">A loja avisa cada etapa do pedido pelo WhatsApp. Quando receber, toque em “Recebi meu pedido”.</p>`+orders.map((o,k)=>{
+    const ret=o.mode==="retirada",steps=[["Pedido enviado",o.date],["Confirmado pela loja","Valor e prazo pelo WhatsApp"],["Separando na farmácia",""],[ret?"Pronto para retirada":"Saiu para entrega",ret?"Av. Araguaia, 175":""],[ret?"Retirado":"Entregue",""]];
+    return`<div class="oc"><div class="h"><b>Pedido ${esc(o.num)}</b><span style="${o.done?"":"background:#FEF3C7;color:#8A4B00"}">${o.done?(ret?"Retirado":"Entregue"):"Aguardando confirmação"}</span></div>
+    <small>${esc(o.date)} · ${ret?"Retirada na loja":o.mode==="agendada"?"Entrega agendada"+(o.sched?" – "+esc(o.sched):""):"Entrega expressa"}</small>
+    <small>${o.items.map(i=>i.q+"x "+esc(i.n)).join(", ")}</small>
+    <small style="color:var(--ink);font-weight:700;margin-top:4px">${R(o.total)}${o.consult?" + itens a consultar":""}</small>
+    <ol class="tl">${steps.map(([n,d],i)=>`<li class="${o.done||i===0?"done":""}"><b>${n}</b>${d}</li>`).join("")}</ol>
+    <div class="acts"><a href="${wa(CFG.saudacao+" Sobre o meu pedido "+o.num+":")}" target="_blank" rel="noopener">💬 Falar com a loja</a><a href="${wa(buildMsg(o))}" target="_blank" rel="noopener">Reenviar pedido</a><button data-again="${k}">Pedir de novo</button>${o.done?`<span style="color:var(--muted)">✓ Concluído</span>`:`<button data-recv="${k}">Recebi meu pedido</button>`}</div></div>`}).join("");
+}
+
+/* ================== RECEITA ================== */
+function rxMsg(){
+  const L=[CFG.saudacao,"","🧾 *Envio de receita médica*"];
+  const it=rxItems();if(it.length)L.push("Itens da minha sacola: "+it.map(i=>prod(i.id).n).join(", "));
+  const obs=$("#rxObs").value.trim();if(obs)L.push("Obs.: "+obs);
+  if(prefs.nome)L.push(`👤 ${prefs.nome}${prefs.tel?" · "+prefs.tel:""}`);
+  L.push("","Segue a foto da receita. Podem conferir e me passar os itens e o valor?");
+  return L.join("\n");
+}
+function renderRx(){
+  $("#rxThumbs").innerHTML=rxFiles.map((f,i)=>`<div class="th" style="${f.url?`background-image:url(${f.url})`:""}">${f.url?"":"📄 PDF"}<button data-rxdel="${i}" aria-label="Remover arquivo">✕</button></div>`).join("");
+  const send=$("#rxSend");send.disabled=!rxFiles.length;
+  const it=rxItems();$("#rxCartBlock").hidden=!it.length;
+  $("#rxCartItems").innerHTML=it.map(i=>{const p=prod(i.id);return`<div class="li-card"><span style="font-size:1.4rem">${p.e}</span><div class="tx"><b>${esc(p.n)}</b><small>${i.q} unidade(s)</small></div></div>`}).join("");
+  $("#rxHist").innerHTML=rxHist.length?rxHist.map(h=>`<div class="li-card"><span style="font-size:1.4rem">🧾</span><div class="tx"><b>Receita enviada em ${esc(h.date)}</b><small>${h.n} arquivo(s)${h.obs?" · "+esc(h.obs):""}</small></div></div>`).join(""):`<p style="color:var(--muted);font-size:.9rem">Nenhuma receita enviada por este aparelho.</p>`;
+}
+function addRxFiles(list){
+  [...list].slice(0,6-rxFiles.length).forEach(f=>{rxFiles.push({file:f,url:f.type.startsWith("image/")?URL.createObjectURL(f):""})});
+  haptic(10);renderRx();
+}
+async function sendRx(){
+  if(!rxFiles.length){toast("Adicione a foto da receita");return}
+  const files=rxFiles.map(x=>x.file),text=rxMsg();
+  let shared=false;
+  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text});shared=true}}catch(e){if(e&&e.name==="AbortError")return}
+  if(!shared){const a=document.createElement("a");a.href=wa(text);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();toast("Anexe a foto da receita na conversa")}
+  rxHist.unshift({date:new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}),n:files.length,obs:$("#rxObs").value.trim()});
+  rxFiles=[];$("#rxObs").value="";save();renderRx();
+}
+
+/* ================== PÁGINAS ================== */
+function openPage(k,arg){pageStack.push([k,arg]);renderPage([k,arg]);show("page")}
+const PAGES={
+  conv:["Convênios e PBM",()=>`
+    <div class="block"><p style="color:var(--ink2)">Cadastre aqui seu convênio de empresa, plano de saúde ou programa de desconto de laboratório (PBM). As informações vão junto com o pedido e a loja confere os descontos ao confirmar.</p>
+    <p class="note b">Descontos de laboratório (PBM) são aplicados no caixa com o CPF do paciente e dependem do medicamento e da receita.</p></div>
+    <div class="block"><h4>Meus convênios</h4>${convs.length?convs.map((c,i)=>`<div class="li-card"><span style="font-size:1.4rem">💳</span><div class="tx"><b>${esc(c.nome)}</b><small>${esc(c.tipo)}${c.num?" · nº "+esc(c.num):""}</small></div><button class="x" data-convdel="${i}" aria-label="Remover">✕</button></div>`).join(""):`<p style="color:var(--muted)">Nenhum cadastrado.</p>`}</div>
+    <form class="block" id="convForm"><h4>Adicionar</h4>
+      <div class="fld"><label for="cvTipo">Tipo</label><select id="cvTipo"><option>PBM</option><option>Empresa conveniada</option><option>Plano de saúde</option></select></div>
+      <div class="fld" id="cvPbmF"><label for="cvPbm">Programa</label><select id="cvPbm">${PBMS.map(x=>`<option>${x}</option>`).join("")}</select></div>
+      <div class="fld" id="cvNomeF" hidden><label for="cvNome">Nome da empresa ou do plano</label><input id="cvNome"></div>
+      <div class="fld"><label for="cvNum">Nº da carteirinha ou matrícula (opcional)</label><input id="cvNum" inputmode="numeric"></div>
+      <button class="btn full">Salvar convênio</button></form>`],
+  svc:["Serviços farmacêuticos",()=>`<div class="block"><p style="color:var(--ink2)">Serviços feitos na loja da Av. Araguaia, 175. Agende pelo WhatsApp e confirme a disponibilidade antes de vir.</p></div>
+    <div class="block">${SERVICOS.map(s=>`<div class="li-card"><span style="font-size:1.6rem" aria-hidden="true">${s.e}</span><div class="tx"><b>${s.n}</b><small>${s.d}</small></div><a class="btn sm" href="${wa(CFG.saudacao+" Quero agendar: "+s.n+". Qual o melhor horário?")}" target="_blank" rel="noopener">Agendar</a></div>`).join("")}</div>`],
+  loja:["Nossa loja",()=>{const s=isOpen();return`
+    <div class="block"><h4>Drogaria Poupe Já SBC – Riacho Grande</h4><p style="color:var(--ink2)">Av. Araguaia, 175 – Riacho Grande, São Bernardo do Campo – SP</p>
+    <a class="btn full" style="margin-top:12px" href="https://www.google.com/maps/dir/?api=1&destination=-23.7781394,-46.5301241" target="_blank" rel="noopener">📍 Como chegar</a></div>
+    <div class="block"><h4>Horários <span class="st ${s.open?"":"off"}" style="margin-left:6px">${s.open?"Aberto agora":"Fechado agora"}</span></h4>
+    ${[1,2,3,4,5,6,0].map(d=>`<div class="li-card" style="padding:8px 0;${d===s.day?"font-weight:800":""}"><div class="tx">${DIAS[d]}${d===s.day?" (hoje)":""}</div><span>${String(HOURS[d][0]).padStart(2,"0")}h às ${HOURS[d][1]}h</span></div>`).join("")}
+    <p class="note y">Feriados: das 08h às 17h.</p></div>
+    <div class="block"><h4>Contato</h4>
+    <div class="li-card"><span>💬</span><div class="tx"><b>WhatsApp</b><small>(11) 98882-1494</small></div><a class="btn sm green" href="${wa(CFG.saudacao)}" target="_blank" rel="noopener">Abrir</a></div>
+    <div class="li-card"><span>📞</span><div class="tx"><b>Telefone</b><small>(11) 4354-7452</small></div><a class="btn sm dark" href="tel:+551143547452">Ligar</a></div>
+    <div class="li-card"><span>🍴</span><div class="tx"><b>Também no iFood</b></div><a class="btn sm ghost" href="https://www.ifood.com.br/delivery/sao-bernardo-do-campo-sp/drogaria-poupe-ja-sbc-rio-grande/f2e8d816-2c73-4ee9-a7f2-3a2529238eb3" target="_blank" rel="noopener">Abrir</a></div></div>
+    <div class="legal">DROGARIA VIFARMA RIACHO GRANDE LTDA · CNPJ 12.600.399/0001-20<br>Farmacêutico Responsável Técnico: José Augusto Guedes do Amaral – CRF-SP 65926 · AFE/ANVISA 7300823</div>`}],
+  trocas:["Trocas e devoluções",()=>`<div class="block" style="color:var(--ink2);display:grid;gap:10px">
+    <p>Recebeu algo errado, com avaria ou com defeito? Fale com a loja pelo WhatsApp informando o número do pedido.</p>
+    <p>Por segurança sanitária, medicamentos que já saíram da farmácia só são trocados em caso de erro no pedido, avaria ou defeito de fabricação.</p>
+    <p>Seguimos o Código de Defesa do Consumidor. As condições completas são informadas pela loja no atendimento.</p>
+    <a class="btn green full" href="${wa(CFG.saudacao+" Preciso de ajuda com troca ou devolução.")}" target="_blank" rel="noopener">Falar com a loja</a></div>`],
+  fid:["Programa de Fidelidade",()=>`<div class="block"><h4>R$ 1,00 = ⭐ 1 ponto</h4><div style="display:grid;gap:10px;color:var(--ink2)">
+    <p>1. Faça suas compras e informe seu cadastro no caixa.</p><p>2. A cada R$ 1,00 gasto, você acumula 1 ponto.</p><p>3. Troque seus pontos por brindes: de creme dental até TV 32".</p></div>
+    <div class="note r" style="font-size:1rem">Pontos estimados pelos pedidos deste app: <b>${points()}</b></div>
+    <p class="note y">O saldo oficial é o do sistema da loja. Brindes sujeitos à disponibilidade de estoque; regulamento completo na loja.</p>
+    <a class="btn full" style="margin-top:12px" href="${wa(CFG.saudacao+" Quero consultar meus pontos do Programa de Fidelidade.")}" target="_blank" rel="noopener">Consultar meus pontos</a></div>`],
+  dados:["Meus dados",()=>`<form class="block" id="dataForm">
+    <div class="fld"><label for="dNome">Nome</label><input id="dNome" autocomplete="name" value="${esc(prefs.nome)}"></div>
+    <div class="fld"><label for="dTel">Celular (WhatsApp)</label><input id="dTel" autocomplete="tel" inputmode="tel" value="${esc(prefs.tel)}"></div>
+    <button class="btn full">Salvar</button>
+    <p class="note b">Seus dados ficam guardados só neste aparelho e são usados para preencher os pedidos.</p></form>`],
+  ean:["Código de barras",()=>`<form class="block" id="eanForm"><p style="color:var(--ink2)">Digite os números que aparecem embaixo do código de barras da caixa.</p>
+    <div class="fld" style="margin-top:12px"><label for="eanIn">Código (EAN)</label><input id="eanIn" inputmode="numeric" pattern="[0-9]*" placeholder="789..."></div>
+    <button class="btn full">Buscar produto</button>
+    <p class="note b">A leitura pela câmera funciona no Android (Chrome) e no app instalado. Neste aparelho, use a digitação.</p></form>`],
+  rem:["Meus remédios",(arg)=>{
+    const opts=P.filter(p=>p.c==="med"&&p.tarja!=="preta");
+    return`<div class="block"><p style="color:var(--ink2)">Cadastre os remédios de uso contínuo: o app avisa a hora de tomar e calcula quando a caixa vai acabar para você recomprar a tempo.</p>
+    <button class="btn dark full" id="notifBtn" style="margin-top:12px">🔔 Ativar notificações</button>
+    <p class="note y" id="notifNote">${isNative?"No app instalado, os avisos tocam mesmo com o app fechado.":"No navegador, os avisos só tocam com o app aberto. No app da loja (Android/iOS), tocam mesmo fechado."}</p></div>
+    <div class="block"><h4>Lembretes</h4>${rems.length?rems.map(r=>{const i=remInfo(r);return`<div class="li-card" style="align-items:flex-start"><span style="font-size:1.5rem">💊</span><div class="tx"><b>${esc(r.nome)}</b><div class="times">${r.times.map(t=>`<span>${esc(t)}</span>`).join("")}</div><small style="margin-top:6px">${i.left?`Acaba em ${i.left} dia${i.left>1?"s":""} (${dm(i.end)})`:"A caixa acabou"} · ${r.dose||1} por dose</small><div class="bar"><i class="${i.left<=5?"low":""}" style="width:${i.pct}%"></i></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-refill="${r.id}">Recomprar</button><button class="btn sm ghost" data-remnew="${r.id}">Comprei nova caixa</button><button class="btn sm ghost" data-ics="${r.id}">Agenda</button></div></div><button class="x" data-remdel="${r.id}" aria-label="Excluir lembrete">✕</button></div>`}).join(""):`<p style="color:var(--muted)">Nenhum lembrete ainda.</p>`}</div>
+    <form class="block" id="remForm"><h4>Novo lembrete</h4>
+      <div class="fld"><label for="rmP">Medicamento</label><select id="rmP"><option value="">Outro (digitar)</option>${opts.map(p=>`<option value="${p.id}" ${arg==p.id?"selected":""}>${esc(p.n)}</option>`).join("")}</select></div>
+      <div class="fld" id="rmNomeF" ${arg?"hidden":""}><label for="rmNome">Nome do remédio</label><input id="rmNome" placeholder="Ex.: Losartana 50 mg"></div>
+      <div class="row2b"><div class="fld"><label for="rmVezes">Vezes por dia</label><select id="rmVezes">${[1,2,3,4].map(n=>`<option>${n}</option>`).join("")}</select></div>
+      <div class="fld"><label for="rmDose">Unidades por dose</label><select id="rmDose">${[1,2,3].map(n=>`<option>${n}</option>`).join("")}</select></div></div>
+      <div class="fld"><span style="font-size:.84rem;font-weight:600;color:var(--ink2)">Horários</span><div class="row2b" id="rmTimes"></div></div>
+      <div class="row2b"><div class="fld"><label for="rmBox">Unidades na caixa</label><input id="rmBox" type="number" min="1" value="30"></div>
+      <div class="fld"><label for="rmStart">Começou em</label><input id="rmStart" type="date" value="${ymd(today())}"></div></div>
+      <button class="btn full">Salvar lembrete</button></form>`}],
+};
+function renderPage([k,arg],scroll=true){
+  const [t,fn]=PAGES[k];$("#pgTitle").textContent=t;$("#pgBody").innerHTML=fn(arg);
+  if(k==="rem")remFormInit(arg);
+  if(k==="conv"){$("#cvTipo").onchange=()=>{const pbm=$("#cvTipo").value==="PBM";$("#cvPbmF").hidden=!pbm;$("#cvNomeF").hidden=pbm};
+    $("#convForm").onsubmit=e=>{e.preventDefault();const tipo=$("#cvTipo").value,nome=tipo==="PBM"?$("#cvPbm").value:$("#cvNome").value.trim();if(!nome){toast("Informe o nome");return}convs.push({tipo,nome,num:$("#cvNum").value.trim()});save();renderPage([k]);toast("Convênio salvo")}}
+  if(k==="dados")$("#dataForm").onsubmit=e=>{e.preventDefault();prefs.nome=$("#dNome").value.trim();prefs.tel=$("#dTel").value.trim();save();toast("Dados salvos");back()};
+  if(k==="ean")$("#eanForm").onsubmit=e=>{e.preventDefault();handleEAN($("#eanIn").value.replace(/\D/g,""))};
+  if(scroll)window.scrollTo(0,0);
+}
+function remFormInit(arg){
+  const drawTimes=()=>{const n=+$("#rmVezes").value,def={1:["08:00"],2:["08:00","20:00"],3:["08:00","14:00","20:00"],4:["06:00","12:00","18:00","00:00"]}[n],cur=$$("#rmTimes input").map(i=>i.value);
+    $("#rmTimes").innerHTML=def.map((d,i)=>`<input type="time" aria-label="Horário ${i+1}" value="${cur[i]||d}" style="border:1px solid #CFD1D6;border-radius:12px;padding:10px;min-height:48px;width:100%">`).join("")};
+  $("#rmVezes").onchange=drawTimes;drawTimes();
+  const setBox=()=>{const p=prod(+$("#rmP").value);$("#rmNomeF").hidden=!!p;if(p){const m=(p.qtd||"").match(/\d+/);if(m)$("#rmBox").value=m[0]}};
+  $("#rmP").onchange=setBox;setBox();
+  $("#remForm").onsubmit=e=>{e.preventDefault();const p=prod(+$("#rmP").value),nome=p?p.n:$("#rmNome").value.trim();
+    if(!nome){toast("Informe o remédio");$("#rmNome").focus();return}
+    const r={id:Date.now(),pid:p?p.id:null,nome,times:$$("#rmTimes input").map(i=>i.value).filter(Boolean).sort(),dose:+$("#rmDose").value,box:Math.max(1,+$("#rmBox").value||30),start:$("#rmStart").value||ymd(today())};
+    rems.push(r);save();scheduleNotifs();renderPage(["rem"]);toast("Lembrete criado");haptic(15)};
+  $("#notifBtn").onclick=enableNotifs;
+}
+
+/* ================== NOTIFICAÇÕES ================== */
+async function enableNotifs(){
+  const LN=plug("LocalNotifications");
+  try{
+    if(LN){const r=await LN.requestPermissions();if(r.display!=="granted"){toast("Permissão negada nas configurações");return}store.set("notif",true);await scheduleNotifs();toast("Notificações ativadas");return}
+    if(!("Notification" in window)){toast("Este navegador não suporta notificações");return}
+    const r=await Notification.requestPermission();
+    if(r==="granted"){store.set("notif",true);toast("Notificações ativadas");new Notification("Poupe Já",{body:"Pronto! Vamos lembrar seus horários.",icon:"icon-192.png"})}else toast("Permissão de notificação negada");
+  }catch(e){toast("Não foi possível ativar aqui")}
+}
+async function scheduleNotifs(){
+  const LN=plug("LocalNotifications");if(!LN||!store.get("notif",false))return;
+  try{
+    const pend=await LN.getPending();if(pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+    const list=[];let k=1;
+    rems.forEach(r=>{r.times.forEach(t=>{const [h,m]=t.split(":").map(Number);list.push({id:k++,title:"Hora do remédio 💊",body:`${r.nome} · ${r.dose||1} unidade(s)`,schedule:{on:{hour:h,minute:m},allowWhileIdle:true}})});
+      const i=remInfo(r),at=new Date(i.end.getTime()-3*864e5);at.setHours(9,0,0,0);if(at>new Date())list.push({id:k++,title:"Seu remédio está acabando",body:`${r.nome} acaba em 3 dias. Toque para recomprar.`,schedule:{at}})});
+    if(list.length)await LN.schedule({notifications:list});
+  }catch(e){}
+}
+function webTick(){
+  if(isNative||!store.get("notif",false)||!("Notification" in window)||Notification.permission!=="granted")return;
+  const n=new Date(),hm=`${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}`,fired=store.get("fired",{}),key=ymd(n);
+  rems.forEach(r=>r.times.forEach(t=>{const id=`${key}-${r.id}-${t}`;if(t===hm&&!fired[id]){fired[id]=1;try{new Notification("Hora do remédio 💊",{body:`${r.nome} · ${r.dose||1} unidade(s)`,icon:"icon-192.png"})}catch(e){}}}));
+  store.set("fired",fired);
+}
+function downloadICS(r){
+  const i=remInfo(r),st=parseYmd(r.start),pad=v=>String(v).padStart(2,"0"),dt=(d,t)=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${t.replace(":","")}00`;
+  const ev=r.times.map((t,k)=>`BEGIN:VEVENT\r\nUID:pj-${r.id}-${k}@poupeja\r\nDTSTAMP:${dt(new Date(),"00:00")}\r\nDTSTART:${dt(st,t)}\r\nRRULE:FREQ=DAILY;COUNT=${Math.max(1,i.days)}\r\nSUMMARY:Tomar ${r.nome.replace(/[,;\\]/g," ")}\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Hora do remédio\r\nTRIGGER:PT0M\r\nEND:VALARM\r\nEND:VEVENT`).join("\r\n");
+  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Poupe Ja//PT\r\n${ev}\r\nEND:VCALENDAR`;
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="lembrete-remedio.ics";document.body.appendChild(a);a.click();a.remove();toast("Abra o arquivo para adicionar à agenda")}catch(e){toast("Não foi possível gerar o arquivo aqui")}
+}
+function refill(id){
+  const r=rems.find(x=>x.id===id);if(!r)return;const p=r.pid&&prod(r.pid);
+  if(p){addToCart(p.id,1);show("cart")}else{openList({type:"search",title:`“${r.nome}”`,items:searchProducts(r.nome).map(x=>x.p),q:r.nome})}
+}
+
+/* ================== PERFIL E DRAWER ================== */
+function renderProfile(){
+  const ini=(prefs.nome||"?").trim()[0].toUpperCase();
+  $("#pfBody").innerHTML=`<div class="pf-hd"><span class="av">${esc(ini)}</span><div><b>${prefs.nome?esc(prefs.nome):"Olá!"}</b><small>${prefs.tel?esc(prefs.tel):"Complete seus dados para pedir mais rápido"}</small></div></div>
+  <div class="ml">
+    <button class="dl" data-page="dados"><i>👤</i><span>Meus dados<small>${prefs.nome?"Nome e celular":"Toque para preencher"}</small></span><span class="ar">›</span></button>
+    <button class="dl" id="pfAddr"><i>📍</i><span>Endereços<small>${prefs.addrs.length} salvo(s)</small></span><span class="ar">›</span></button>
+    <button class="dl" data-page="conv"><i>💳</i><span>Convênios e PBM<small>${convs.length} cadastrado(s)</small></span><span class="ar">›</span></button>
+    <button class="dl" data-go="page:fid"><i>⭐</i><span>Programa de fidelidade<small>${points()} pontos estimados</small></span><span class="ar">›</span></button>
+  </div>
+  <div class="ml">
+    <button class="dl" data-page="rem"><i>⏰</i><span>Meus remédios<small>${rems.length} lembrete(s)</small></span><span class="ar">›</span></button>
+    <button class="dl" data-tab="rx"><i>🧾</i><span>Minhas receitas<small>${rxHist.length} enviada(s)</small></span><span class="ar">›</span></button>
+    <button class="dl" data-go="list:fav"><i>♥</i><span>Favoritos<small>${favs.length} produto(s)</small></span><span class="ar">›</span></button>
+    <button class="dl" data-tab="orders"><i>🛍️</i><span>Meus pedidos<small>${orders.length} pedido(s)</small></span><span class="ar">›</span></button>
+  </div>
+  <div class="ml">
+    <button class="dl" data-bigtxt role="switch" aria-checked="${!!prefs.big}"><i>🔠</i><span>Texto maior<small>Aumenta as letras do app</small></span><span class="tog ${prefs.big?"on":""}"></span></button>
+    <button class="dl" data-page="loja"><i>🏪</i><span>Nossa loja<small>Horários, endereço e contato</small></span><span class="ar">›</span></button>
+    <a class="dl" href="${wa(CFG.saudacao+" Quero falar com o farmacêutico.")}" target="_blank" rel="noopener" style="text-decoration:none"><i>💬</i><span>Falar com o farmacêutico<small>WhatsApp</small></span><span class="ar">›</span></a>
+    <button class="dl" data-page="trocas"><i>↩️</i><span>Trocas e devoluções</span><span class="ar">›</span></button>
+    <button class="dl" id="wipe"><i>🗑️</i><span>Apagar meus dados deste aparelho</span></button>
+  </div>
+  <div class="legal">Seus dados, pedidos, receitas e lembretes ficam salvos apenas neste aparelho.</div>`;
+}
+function renderDrawer(){
+  const ini=(prefs.nome||"?").trim()[0].toUpperCase();
+  $("#drawer").innerHTML=`<div class="dr-hd"><div class="av">${esc(ini)}</div><b>${prefs.nome?"Olá, "+esc(prefs.nome.split(" ")[0])+"!":"Olá!"}</b><small>${prefs.nome?"Bom te ver por aqui":"Entre para salvar seus dados"}</small>
+    ${prefs.nome?`<div class="pts2"><span>⭐ Pontos estimados</span><b>${points()}</b></div>`:`<button class="login" data-page="dados">Entrar / Cadastrar</button>`}</div>
+  <div class="dr-sec"><h5>Departamentos</h5>${CATS.map(c=>`<details class="acc"><summary class="dl"><i aria-hidden="true">${c.e}</i>${c.n}<span class="ar">›</span></summary><div class="subs"><button data-go="cat:${c.id}" style="font-weight:700;color:var(--red)">Ver tudo em ${c.n}</button>${c.subs.map(([k,n])=>`<button data-go="sub:${k}">${n}</button>`).join("")}</div></details>`).join("")}</div>
+  <div class="dr-sec"><h5>Para você</h5>
+    <button class="dl" data-tab="rx"><i>🧾</i>Enviar receita</button>
+    <button class="dl" data-page="conv"><i>💳</i>Convênios e PBM</button>
+    <button class="dl" data-page="rem"><i>⏰</i>Meus remédios</button>
+    <button class="dl" data-go="list:fav"><i>♥</i>Favoritos</button>
+    <button class="dl" data-go="page:fid"><i>⭐</i>Programa de fidelidade</button></div>
+  <div class="dr-sec"><h5>Na loja</h5>
+    <button class="dl" data-page="svc"><i>🩺</i>Serviços farmacêuticos</button>
+    <button class="dl" data-page="loja"><i>🏪</i>Nossa loja e horários</button></div>
+  <div class="dr-sec"><h5>Atendimento</h5>
+    <a class="dl" style="text-decoration:none" href="${wa(CFG.saudacao+" Quero falar com o farmacêutico.")}" target="_blank" rel="noopener"><i>💬</i>Farmacêutico no WhatsApp</a>
+    <a class="dl" style="text-decoration:none" href="https://drogaria-poupe-j.vercel.app" target="_blank" rel="noopener"><i>🤖</i>Assistente 24h no site</a>
+    <a class="dl" style="text-decoration:none" href="tel:+551143547452"><i>📞</i>Ligar (11) 4354-7452</a>
+    <button class="dl" data-page="trocas"><i>↩️</i>Trocas e devoluções</button></div>`;
+}
+function openDrawer(){renderDrawer();$("#shBg").classList.add("on");$("#drawer").classList.add("on");$("#drawer").querySelector("button,a")?.focus()}
+
+/* ================== FOLHAS ================== */
+function openSheet(el){$("#shBg").classList.add("on");el.classList.add("on");setTimeout(()=>el.querySelector("[data-close]")?.focus(),50)}
+function closeAll(){$("#shBg").classList.remove("on");$$(".sheet,.drawer").forEach(s=>s.classList.remove("on"))}
+function openProduct(id){
+  const p=prod(id);if(!p)return;const c=cat(p.c),f=favs.includes(p.id);let q=1;
+  const eq=p.ativo&&p.ativo!=="Diversos"?P.filter(x=>x.id!==p.id&&x.ativo===p.ativo&&x.dose===p.dose&&x.price!=null).sort((a,b)=>a.price-b.price):[];
+  const TJ={mip:`<div class="tarja mip"><span aria-hidden="true">✅</span><span><b>Medicamento isento de prescrição (MIP).</b> Se persistirem os sintomas, o médico deverá ser consultado.</span></div>`,
+    vermelha:`<div class="tarja vermelha"><span aria-hidden="true">🟥</span><span><b>Tarja vermelha · venda sob prescrição médica.</b> Envie a foto da receita pelo app; apresente a receita na entrega ou na retirada.</span></div>`,
+    preta:`<div class="tarja preta"><span aria-hidden="true">⬛</span><span><b>Tarja preta · controle especial.</b> Venda somente na loja física, com retenção da receita original. Não é vendido pelo app.</span></div>`};
+  const S=$("#pSheet");
+  S.innerHTML=`<div class="sh-grab"></div><button class="sh-x" data-close aria-label="Fechar">✕</button>
+  <div class="pd-im" aria-hidden="true">${p.e}</div>
+  <div class="pd"><h3>${esc(p.n)}</h3><div class="ps">${esc(p.p)} · ${c.n}${p.s?" · "+subName(p.s):""}</div>
+  ${priceHTML(p)}
+  ${p.promo?`<div class="note y" style="margin-top:8px"><b>${PROMO_TXT[p.promo]}</b> · desconto aplicado na sacola</div>`:""}
+  ${p.tarja?TJ[p.tarja]:""}
+  <p style="margin-top:12px">${esc(p.b||(p.bula&&p.bula.serve)||"")}</p>
+  ${p.ativo&&p.tarja!=="preta"?`<table class="tech"><tbody>
+    <tr><td>Princípio ativo</td><td>${esc(p.ativo)}</td></tr><tr><td>Dosagem</td><td>${esc(p.dose)}</td></tr><tr><td>Embalagem</td><td>${esc(p.qtd)}</td></tr>
+    <tr><td>Tipo</td><td>${p.gen?"Genérico":p.tarja==="preta"?"—":"Referência / marca"}</td></tr><tr><td>Fabricante</td><td>${esc(p.fab||"Conforme lote em estoque")}</td></tr><tr><td>Código de barras</td><td>${esc(p.ean||"Na embalagem")}</td></tr></tbody></table>`:""}
+  ${p.bula?`<div class="bula"><details open><summary>Para que serve</summary><div class="bx">${esc(p.bula.serve)}</div></details><details><summary>Como usar</summary><div class="bx">${esc(p.bula.uso)}</div></details><details><summary>Contraindicações</summary><div class="bx">${esc(p.bula.contra)}</div></details><a href="${p.bulaPDF||"https://consultas.anvisa.gov.br/#/bulario/"}" target="_blank" rel="noopener">📄 Bula completa (ANVISA) ↗</a></div>`:""}
+  ${eq.length?`<div class="eqv"><h4>Mesmo princípio ativo</h4>${eq.map(x=>`<button class="eq" data-p="${x.id}"><span>${esc(x.n)}${x.price<p.price?`<small>Economize ${R(p.price-x.price)}</small>`:""}</span><b>${R(x.price)}</b></button>`).join("")}</div>`:""}
+  ${p.cont?`<button class="btn ghost full" style="margin-top:12px" data-page="rem" data-arg="${p.id}">⏰ Criar lembrete de uso contínuo</button>`:""}
+  ${p.tarja!=="preta"?`<label class="sr" for="pNote">Observação</label><textarea class="note-in" id="pNote" placeholder="Alguma observação? (ex.: tamanho, cor, marca)"></textarea>`:""}
+  ${p.c==="med"&&p.tarja!=="preta"?`<p class="mipnote">Medicamentos podem causar efeitos indesejados. Evite a automedicação: informe-se com o farmacêutico.</p>`:""}</div>
+  <div class="sh-foot">${p.tarja==="preta"?`<button class="btn dark" data-page="loja">Ver endereço</button><a class="btn green" href="${wa(CFG.saudacao+" Gostaria de consultar a disponibilidade de um medicamento controlado. Levo a receita na loja.")}" target="_blank" rel="noopener">Consultar</a>`:
+    `<button class="ib fav ${f?"on":""}" data-fav="${p.id}" style="position:static;border:1px solid var(--line);border-radius:12px" aria-label="Favoritar">${f?"♥":"♡"}</button><div class="qty"><button id="pDec" aria-label="Diminuir">−</button><span id="pQ" aria-live="polite">1</span><button id="pInc" aria-label="Aumentar">+</button></div><button class="btn" id="pAdd"><span>Adicionar</span><span id="pTot" style="white-space:nowrap">${p.price!=null?R(p.price):""}</span></button>`}</div>`;
+  if(p.tarja!=="preta"){
+    const upd=()=>{$("#pQ").textContent=q;if(p.price!=null)$("#pTot").textContent=R(lineCalc(p,q).net)};
+    $("#pDec").onclick=()=>{if(q>1){q--;upd()}};$("#pInc").onclick=()=>{q++;upd()};
+    $("#pAdd").onclick=e=>{addToCart(p.id,q,$("#pNote").value.trim()||null,e.currentTarget);closeAll()};
+  }
+  closeAll();openSheet(S);S.scrollTop=0;
+}
+function openAddr(){
+  $("#aList").innerHTML=prefs.addrs.length?`<div class="opts" style="margin-bottom:14px">${prefs.addrs.map((a,i)=>`<button class="opt ${prefs.mode!=="retirada"&&i===prefs.addrIdx?"on":""}" data-addr="${i}"><span class="rd"></span><span>${esc(a.rua)}<small>${esc(a.bairro)}</small></span></button>`).join("")}</div>`:"";
+  openSheet($("#aSheet"));
+}
+
+/* ================== SCANNER ================== */
+let scanStream=null;
+async function openScanner(){
+  if(!("BarcodeDetector" in window)||!navigator.mediaDevices?.getUserMedia){openPage("ean");return}
+  try{
+    const det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+    const w=document.createElement("div");w.className="scan";w.id="scanUI";
+    w.innerHTML=`<video playsinline muted autoplay aria-label="Câmera"></video><div class="frame" aria-hidden="true"></div><div class="bot"><p>Aponte para o código de barras da caixa</p><button class="btn ghost full" id="scanType">Digitar o código</button><button class="btn dark full" id="scanClose">Fechar</button></div>`;
+    document.body.appendChild(w);const v=w.querySelector("video");v.srcObject=scanStream;
+    $("#scanClose").onclick=closeScanner;$("#scanType").onclick=()=>{closeScanner();openPage("ean")};
+    const loop=async()=>{if(!scanStream)return;try{const r=await det.detect(v);if(r.length){haptic(60);const code=r[0].rawValue;closeScanner();handleEAN(code);return}}catch(e){}setTimeout(loop,280)};
+    v.onloadeddata=loop;
+  }catch(e){closeScanner();openPage("ean");toast("Câmera indisponível: digite o código")}
+}
+function closeScanner(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}$("#scanUI")?.remove()}
+function handleEAN(code){
+  if(!code){toast("Digite o código");return}
+  const p=P.find(x=>x.ean&&x.ean===code);
+  if(p){show("home");openProduct(p.id);return}
+  openList({type:"search",title:"Código "+code,items:[],q:"o produto de código de barras "+code});
+}
+
+/* ================== EVENTOS ================== */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-add],[data-fav],[data-p],[data-sq],[data-go],[data-list],[data-tab],[data-back],[data-close],[data-drawer],[data-page],[data-sub],[data-inc],[data-dec],[data-again],[data-recv],[data-mode],[data-pay],[data-dot],[data-refill],[data-remdel],[data-remnew],[data-ics],[data-convdel],[data-rxdel],[data-addr],[data-bigtxt],#cartbar,#goCheck,#addrBtn,#pfAddr,#wipe,#cpPix,#shBg");
+  if(!t)return;const d=t.dataset;
+  if(t.id==="shBg"){closeAll();return}
+  if(d.add){e.stopPropagation();const p=prod(+d.add);if(p.price==null)openProduct(p.id);else addToCart(p.id,1,null,t);return}
+  if(d.fav){e.stopPropagation();const id=+d.fav;favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];save();haptic(8);toast(favs.includes(id)?"Salvo nos favoritos":"Removido dos favoritos");refreshCards();if($("#pSheet").classList.contains("on"))openProduct(id);if(listState&&listState.type==="fav"&&hist.at(-1)==="list")renderList();return}
+  if(d.p){$("#sugg").hidden=true;openProduct(+d.p);return}
+  if(d.sq!==undefined){$("#q").value=d.sq;doSearch(d.sq);return}
+  if(d.go){closeAll();go(d.go);return}
+  if(d.list){go("list:"+d.list);return}
+  if(d.page){closeAll();openPage(d.page,d.arg?+d.arg:undefined);return}
+  if(d.tab){closeAll();show(d.tab);return}
+  if("back" in d){back();return}
+  if("close" in d){closeAll();return}
+  if("drawer" in d){openDrawer();return}
+  if(d.sub!==undefined){listState.sub=d.sub||null;renderList();return}
+  if(d.inc){changeQty(+d.inc,1);return}
+  if(d.dec){changeQty(+d.dec,-1);return}
+  if(d.again){const o=orders[+d.again];if(!o)return;o.items.forEach(i=>{const p=prod(i.id);if(p&&p.tarja!=="preta"){const it=cart.find(c=>c.id===i.id);if(it)it.q+=i.q;else cart.push({id:i.id,q:i.q,note:i.note||""})}});save();toast("Itens adicionados à sacola");show("cart");return}
+  if(d.recv){orders[+d.recv].done=true;save();renderOrders();toast("Obrigado! Bom proveito 💚");return}
+  if(d.mode){prefs.mode=d.mode;save();renderCheck();renderAddr();return}
+  if(d.pay){pay=d.pay;renderCheck();return}
+  if(d.dot){const i=+d.dot;$("#banners").children[i].scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});return}
+  if(d.refill){refill(+d.refill);return}
+  if(d.remdel){rems=rems.filter(r=>r.id!==+d.remdel);save();scheduleNotifs();renderPage(["rem"]);toast("Lembrete excluído");return}
+  if(d.remnew){const r=rems.find(x=>x.id===+d.remnew);r.start=ymd(today());save();scheduleNotifs();renderPage(["rem"]);toast("Contagem reiniciada");return}
+  if(d.ics){downloadICS(rems.find(x=>x.id===+d.ics));return}
+  if(d.convdel){convs.splice(+d.convdel,1);save();renderPage(["conv"]);return}
+  if(d.rxdel){const f=rxFiles.splice(+d.rxdel,1)[0];if(f&&f.url)URL.revokeObjectURL(f.url);renderRx();return}
+  if(d.addr){prefs.addrIdx=+d.addr;prefs.mode=prefs.mode==="retirada"?"expressa":prefs.mode;save();renderAddr();closeAll();$("#fRua").value="";toast("Endereço selecionado");return}
+  if("bigtxt" in d){prefs.big=!prefs.big;save();document.documentElement.classList.toggle("big",prefs.big);renderProfile();return}
+  if(t.id==="cartbar"){show("cart");return}
+  if(t.id==="goCheck"){show("check");return}
+  if(t.id==="addrBtn"||t.id==="pfAddr"){openAddr();return}
+  if(t.id==="cpPix"){navigator.clipboard?.writeText(CFG.pixChave).then(()=>toast("Chave Pix copiada")).catch(()=>toast("Copie a chave manualmente"));return}
+  if(t.id==="wipe"){if(t.dataset.ok){["cart","orders","prefs","favs","convs","rems","rxhist","fired","notif"].forEach(k=>{try{localStorage.removeItem("pj_"+k)}catch(e){}});location.reload()}else{t.dataset.ok=1;t.querySelector("span").textContent="Toque de novo para confirmar";t.style.color="var(--red)"}return}
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){closeAll();closeScanner();$("#sugg").hidden=true}
+  if((e.key==="Enter"||e.key===" ")&&e.target.matches(".pc[data-p]")){e.preventDefault();openProduct(+e.target.dataset.p)}
+});
+$("#q").addEventListener("input",renderSugg);
+$("#q").addEventListener("focus",renderSugg);
+$("#q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doSearch($("#q").value)}});
+document.addEventListener("pointerdown",e=>{if(!e.target.closest("#srchBox"))$("#sugg").hidden=true});
+$("#scanBtn").onclick=openScanner;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){$("#micBtn").hidden=false;$("#micBtn").onclick=()=>{try{const r=new SR();r.lang="pt-BR";r.interimResults=false;r.onresult=ev=>{const t=ev.results[0][0].transcript;$("#q").value=t;doSearch(t)};r.onerror=()=>toast("Não entendi, tente de novo");r.start();toast("Fale o que você procura…");haptic(10)}catch(e){toast("Busca por voz indisponível")}}}
+$("#aSave").onclick=()=>{const rua=$("#aRua").value.trim();if(!rua){toast("Informe rua e número");$("#aRua").focus();return}prefs.addrs.push({rua,bairro:$("#aBairro").value.trim()||"Riacho Grande"});prefs.addrIdx=prefs.addrs.length-1;if(prefs.mode==="retirada")prefs.mode="expressa";$("#aRua").value="";save();renderAddr();closeAll();$("#fRua").value="";toast("Endereço salvo")};
+$("#aPick").onclick=()=>{prefs.mode="retirada";save();renderAddr();closeAll();toast("Retirada na loja selecionada")};
+$("#fDia").onchange=fillHours;
+$("#fAddrSel").onchange=()=>{const i=+$("#fAddrSel").value;if(i>=0){prefs.addrIdx=i;fillAddr(prefs.addrs[i]);save();renderAddr()}else{["fRua","fNum","fComp"].forEach(id=>$("#"+id).value="");$("#fRua").focus()}};
+$("#ckForm").onsubmit=submitOrder;
+$("#rxCam").onchange=e=>{addRxFiles(e.target.files);e.target.value=""};
+$("#rxFile").onchange=e=>{addRxFiles(e.target.files);e.target.value=""};
+$("#rxSend").onclick=sendRx;
+$("#banners").addEventListener("scroll",()=>{const el=$("#banners"),i=Math.round(el.scrollLeft/(el.children[0]?.offsetWidth+10||1));if(i!==bIdx){bIdx=i;$$("#bDots button").forEach((d,k)=>d.classList.toggle("on",k===i))}},{passive:true});
+let bTouch=0;$("#banners").addEventListener("pointerdown",()=>bTouch=Date.now());
+setInterval(()=>{if(Date.now()-bTouch<8000||hist.at(-1)!=="home"||document.hidden)return;const el=$("#banners"),n=BANNERS.length,i=(bIdx+1)%n;el.scrollTo({left:i*(el.children[0].offsetWidth+10),behavior:"smooth"})},5000);
+
+/* ================== INSTALAR (PWA) ================== */
+let deferred=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#installBox").classList.add("on")});
+$("#installBtn").onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$("#installBox").classList.remove("on")}else toast("No iPhone: Compartilhar → Adicionar à Tela de Início")};
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+if(isIOS&&!standalone&&!isNative)$("#installBox").classList.add("on");
+if("serviceWorker" in navigator&&location.protocol==="https:"&&!isNative&&!/claude|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+/* ================== INÍCIO ================== */
+async function loadCatalog(){
+  if(!CFG.catalogoURL)return;
+  renderHome(true);
+  try{const r=await fetch(CFG.catalogoURL,{cache:"no-store"});if(r.ok){const data=await r.json();if(Array.isArray(data)&&data.length)P.splice(0,P.length,...data)}}catch(e){toast("Sem conexão: mostrando o último catálogo")}
+}
+(async()=>{
+  renderBanners();renderQA();renderAddr();tickTimer();
+  await loadCatalog();
+  renderHome();renderCartBits();
+  setInterval(tickTimer,1000);setInterval(renderStatus,60000);setInterval(webTick,30000);
+  scheduleNotifs();
+})();
+}
+</script>
+</body>
+</html>
