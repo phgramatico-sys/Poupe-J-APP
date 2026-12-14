@@ -443,6 +443,7 @@ const VIEWS=[
  {id:"importar",n:"Importar do sistema",i:"⬇️",r:["admin","atendente"]},
  {id:"promocoes",n:"Promoções e fidelidade",i:"🏷️",r:["admin"]},
  {g:"Clientes"},
+ {id:"crm",n:"CRM",i:"🤝",r:["admin","farmaceutico","atendente"],badge:"crm"},
  {id:"clientes",n:"Clientes e recorrência",i:"👥",r:["admin","farmaceutico","atendente"]},
  {g:"Gestão"},
  {id:"financeiro",n:"Financeiro e fiscal",i:"💰",r:["admin","financeiro"]},
@@ -453,7 +454,7 @@ const VIEWS=[
 ];
 const ACT={preco:["admin"],estoque:["admin","atendente","farmaceutico"],produtoNovo:["admin","atendente"],produtoExcluir:["admin"],tarja:["admin","farmaceutico"],
   statusPedido:["admin","farmaceutico","atendente"],cancelar:["admin","farmaceutico"],pago:["admin","financeiro"],estorno:["admin","financeiro"],validarRx:["admin","farmaceutico"],
-  agenda:["admin","farmaceutico","atendente"],lotes:["admin","farmaceutico","atendente"]};
+  agenda:["admin","farmaceutico","atendente"],lotes:["admin","farmaceutico","atendente"],campanhas:["admin"],apagarContato:["admin"]};
 let me={email:"",papel:"admin"};
 const can=a=>(ACT[a]||[]).includes(me.papel);
 const canView=v=>(VIEWS.find(x=>x.id===v)||{r:[]}).r.includes(me.papel);
@@ -463,9 +464,9 @@ const canView=v=>(VIEWS.find(x=>x.id===v)||{r:[]}).r.includes(me.papel);
    ====================================================================== */
 const CONF=window.PJ_CONFIG||{};
 const LIVE=!!(CONF.supabaseUrl&&CONF.supabaseAnonKey);
-const ORDER={convites:["criado_em",false],produtos:["id",true],pedidos:["criado_em",false],cupons:["criado_em",false],agendamentos:["data",true],lotes:["validade",true],auditoria:["em",false],admins:["email",true]};
+const ORDER={contatos:["criado_em",false],interacoes:["em",false],tarefas:["vence_em",true],campanhas:["criado_em",false],convites:["criado_em",false],produtos:["id",true],pedidos:["criado_em",false],cupons:["criado_em",false],agendamentos:["data",true],lotes:["validade",true],auditoria:["em",false],admins:["email",true]};
 const KEY={admins:"user_id"};
-const AUDITED=["produtos","pedidos","cupons","config","admins","lotes","convites"];
+const AUDITED=["produtos","pedidos","cupons","config","admins","lotes","convites","contatos","campanhas"];
 const IS_RECOVERY=/type=recovery/.test(location.hash);
 const trErr=m=>{m=String(m||"");
   if(/Invalid login credentials/i.test(m))return"E-mail ou senha incorretos.";
@@ -494,10 +495,14 @@ function supaDB(){
     async resetPassword(email){const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split("#")[0].split("?")[0]});if(r.error)throw new Error(trErr(r.error.message))},
     async updatePassword(pw){const r=await sb.auth.updateUser({password:pw});if(r.error)throw new Error(trErr(r.error.message))},
     onRecovery(cb){sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")cb()})},
+    async syncNow(dry){const {data}=await sb.auth.getSession();const r=await fetch("api/sync"+(dry?"?dry=1":""),{headers:{Authorization:"Bearer "+(data.session?.access_token||"")}});
+      let j;try{j=await r.json()}catch(e){throw new Error(r.status===404?"O conector ainda não foi enviado (pasta api/ no GitHub).":"Resposta inválida do conector ("+r.status+").")}
+      if(!j.ok)throw new Error(j.erro||"Falha na sincronização");return j},
     async signOut(){await sb.auth.signOut()},
     async list(t,o={}){const [col,asc]=ORDER[t]||["id",true];let all=[],from=0;
       for(;;){let q=sb.from(t).select("*").order(col,{ascending:asc});if(o.since)q=q.gte(o.since[0],o.since[1]);const d=chk(await q.range(from,from+999));all=all.concat(d);if(d.length<1000||(o.max&&all.length>=o.max))break;from+=1000}
       return all},
+    async listWhere(t,col,val){const [c,asc]=ORDER[t]||["id",true];return chk(await sb.from(t).select("*").eq(col,val).order(c,{ascending:asc}).limit(1000))},
     async insert(t,row){return chk(await sb.from(t).insert(row).select().single())},
     async update(t,id,patch){return chk(await sb.from(t).update(patch).eq(KEY[t]||"id",id).select().single())},
     async updateMany(t,ids,patch){for(let i=0;i<ids.length;i+=300)chk(await sb.from(t).update(patch).in(KEY[t]||"id",ids.slice(i,i+300)))},
@@ -508,7 +513,7 @@ function supaDB(){
     async getConfig(){return chk(await sb.from("config").select("dados").eq("id",1).single()).dados||{}},
     async saveConfig(d){chk(await sb.from("config").update({dados:d}).eq("id",1))},
     async rpc(n,a){return chk(await sb.rpc(n,a))},
-    subscribe(cb){sb.channel("painel").on("postgres_changes",{event:"*",schema:"public",table:"pedidos"},()=>cb("pedidos")).on("postgres_changes",{event:"*",schema:"public",table:"agendamentos"},()=>cb("agendamentos")).subscribe()},
+    subscribe(cb){sb.channel("painel").on("postgres_changes",{event:"*",schema:"public",table:"pedidos"},()=>cb("pedidos")).on("postgres_changes",{event:"*",schema:"public",table:"agendamentos"},()=>cb("agendamentos")).on("postgres_changes",{event:"*",schema:"public",table:"contatos"},()=>cb("contatos")).subscribe()},
   };
 }
 
@@ -528,7 +533,7 @@ function demoDB(){
   const sortT=(t,arr)=>{const [c,asc]=ORDER[t]||["id",true];return arr.slice().sort((x,y)=>{const a=x[c]??"",b=y[c]??"";return(a>b?1:a<b?-1:0)*(asc?1:-1)})};
   return{
     live:false,
-    async init(){if(get("pjdemo_seed",0)!==3)seedDemo(set,get)},
+    async init(){if(get("pjdemo_seed",0)!==4)seedDemo(set,get)},
     async session(){const s=get("pjdemo_sess",null);return s},
     async signIn(email,pw,papel){const team=get(k("admins"),[]),m=team.find(x=>x.email===String(email).toLowerCase());if(m&&!m.ativo)throw new Error("Seu acesso está bloqueado. Fale com o administrador.");
       const s={email:email||"demo@poupeja",nome:m?.nome||String(email).split("@")[0],papel:m&&!papel?m.papel:papel||"admin"};set("pjdemo_sess",s);return s},
@@ -538,10 +543,13 @@ function demoDB(){
       c.aceito_em=nowISO();set(k("convites"),cv);const s={email:em,nome:nome||c.nome,papel:c.papel};set("pjdemo_sess",s);return s},
     async me(){return get("pjdemo_sess",null)},
     async resetPassword(){},async updatePassword(){},onRecovery(){},
+    async syncNow(){throw new Error("Disponível quando o banco (Supabase) e o acesso da NAPP estiverem configurados.")},
     async signOut(){delete mem.pjdemo_sess;try{localStorage.removeItem("pjdemo_sess")}catch(e){}},
     async list(t){return sortT(t,get(k(t),[]))},
+    async listWhere(t,col,val){return sortT(t,get(k(t),[]).filter(r=>r[col]===val))},
     async insert(t,row){const all=get(k(t),[]),key=KEY[t]||"id";row={...row};
-      if(row[key]==null)row[key]=t==="agendamentos"?"ag-"+Date.now():Math.max(1000,...all.map(x=>+x[key]||0))+1;
+      if(row[key]==null)row[key]=t==="agendamentos"?"ag-"+Date.now():t==="contatos"?"ct-"+Date.now()+Math.random().toString(36).slice(2,6):Math.max(1000,...all.map(x=>+x[key]||0))+1;
+      if(["contatos","tarefas","campanhas"].includes(t)&&!row.criado_em)row.criado_em=nowISO();if(t==="interacoes"&&!row.em)row.em=nowISO();
       if(t==="cupons"){row.usos=row.usos||0;row.criado_em=nowISO()}
       all.push(row);set(k(t),all);audit("criou",t,regName(row),null,strip(row));return row},
     async update(t,id,patch){const all=get(k(t),[]),key=KEY[t]||"id",i=all.findIndex(r=>r[key]===id);if(i<0)throw new Error("Registro não encontrado");
@@ -562,7 +570,7 @@ function demoDB(){
         else{const r={user_id:"u"+Date.now(),email:em,nome:a.p_nome||em.split("@")[0],papel:a.p_papel,ativo:true,criado_em:nowISO()};all.push(r);set(k("admins"),all);audit("criou","admins",em,null,r)}
         return"ok"}
       throw new Error("Função indisponível na demonstração")},
-    subscribe(cb){window.addEventListener("storage",e=>{if(e.key===k("pedidos"))cb("pedidos");if(e.key===k("agendamentos"))cb("agendamentos")})},
+    subscribe(cb){window.addEventListener("storage",e=>{if(e.key===k("pedidos"))cb("pedidos");if(e.key===k("agendamentos"))cb("agendamentos");if(e.key===k("contatos"))cb("contatos")})},
     reset(){Object.keys(mem).forEach(k=>{if(k!=="pjdemo_sess")delete mem[k]});try{Object.keys(localStorage).filter(x=>x.startsWith("pjdemo_")&&x!=="pjdemo_sess").forEach(x=>localStorage.removeItem(x))}catch(e){}},
   };
 }
@@ -622,14 +630,31 @@ function seedDemo(set){
     servicos:SERVICOS.map(x=>({e:x.e,n:x.n,d:x.d,duracao:15})),alertas:{minutosParado:30,diasValidade:60},
     loja:{razao:"DROGARIA VIFARMA RIACHO GRANDE LTDA",cnpj:"12.600.399/0001-20",endereco:"Av. Araguaia, 175 – Riacho Grande, São Bernardo do Campo – SP",telefone:"(11) 4354-7452",farmaceutico:"José Augusto Guedes do Amaral",crf:"CRF-SP 65926",afe:"7300823"}};
   set("pjdemo_produtos",prods);set("pjdemo_pedidos",orders);set("pjdemo_lotes",lotes);set("pjdemo_cupons",cupons);set("pjdemo_agendamentos",ags);
-  set("pjdemo_admins",team);set("pjdemo_convites",[{id:1,email:"novo.funcionario@demo",nome:"Funcionário Exemplo",papel:"atendente",criado_em:nowISO(),criado_por:"gerente@demo",aceito_em:null}]);set("pjdemo_auditoria",[]);set("pjdemo_config",conf);set("pjdemo_seed",3);
+  set("pjdemo_admins",team);set("pjdemo_convites",[{id:1,email:"novo.funcionario@demo",nome:"Funcionário Exemplo",papel:"atendente",criado_em:nowISO(),criado_por:"gerente@demo",aceito_em:null}]);set("pjdemo_auditoria",[]);set("pjdemo_config",conf);seedCRM(set,orders);set("pjdemo_seed",4);
+}
+function seedCRM(set,orders){
+  const now=Date.now(),iso=d=>new Date(d).toISOString(),m=new Date().getMonth()+1,mm=String(m).padStart(2,"0");
+  const C=[],I=[],T=[];let iid=1,tid=1;
+  const seen=new Map();orders.filter(o=>o.cliente_tel).forEach(o=>{const t=o.cliente_tel.replace(/\D/g,"");if(!seen.has(t))seen.set(t,{nome:o.cliente_nome,tel:t,n:0,first:o.criado_em,last:o.criado_em});const c=seen.get(t);c.n++;if(o.criado_em<c.first)c.first=o.criado_em;if(o.criado_em>c.last)c.last=o.criado_em});
+  [...seen.values()].forEach((c,i)=>{const id="ct-app"+i;C.push({id,criado_em:c.first,nome:c.nome,telefone:c.tel,origem:"app",etapa:c.n>=6?"fiel":"cliente",interesses:i%3===0?["Uso contínuo"]:[],tags:i===0?["Hipertenso"]:[],aceita_whatsapp:i%2===0,aceite_em:i%2===0?c.first:null,ultimo_contato:c.last,aniversario:i===1?`1980-${mm}-20`:null,responsavel:null,bairro:"Riacho Grande"});
+    orders.filter(o=>o.cliente_tel&&o.cliente_tel.replace(/\D/g,"")===c.tel).slice(0,4).forEach(o=>I.push({id:iid++,contato_id:id,em:o.criado_em,tipo:"pedido",texto:o.modo==="receita"?`Enviou receita pelo app (${o.numero})`:`Pedido ${o.numero} pelo app · R$ ${String(o.total).replace(".",",")}`,por:"app"}))});
+  const L=[["Lead Exemplo A","11911110001","site_fidelidade","novo",["Programa de fidelidade","Dermocosméticos"],true,1,null],["Lead Exemplo B","11911110002","site_ofertas","novo",["Ofertas no WhatsApp","Vitaminas"],true,0.2,null],
+    ["Lead Exemplo C","11911110003","site_contato","contato",["Mamãe e bebê"],false,2,"Vocês têm a fralda tamanho XG?"],["Lead Exemplo D","11911110004","balcao","contato",["Uso contínuo"],true,5,null],
+    ["Lead Exemplo E","11911110005","site_fidelidade","novo",["Programa de fidelidade"],true,0.05,null],["Cliente Antigo F","11911110006","whatsapp","perdido",[],true,95,null]];
+  L.forEach(([nome,tel,origem,etapa,ints,ok,dias,msg],i)=>{const id="ct-lead"+i,d=iso(now-dias*864e5);C.push({id,criado_em:d,nome,telefone:tel,origem,etapa,interesses:ints,tags:[],aceita_whatsapp:ok,aceite_em:ok?d:null,ultimo_contato:d,aniversario:i===0?`1992-${mm}-05`:null,responsavel:i===2?"balcao@demo":null,bairro:i<3?"Riacho Grande":null});
+    I.push({id:iid++,contato_id:id,em:d,tipo:origem.startsWith("site")?"formulario":"nota",texto:origem.startsWith("site")?`Formulário do site (${origem})${msg?": "+msg:""}`:"Cadastrado no balcão",por:origem.startsWith("site")?"site":"balcao@demo"});
+    if(msg)T.push({id:tid++,contato_id:id,titulo:"Responder mensagem do site",vence_em:iso(now-36e5),responsavel:null,feita:false,criado_por:"site",criado_em:d})});
+  T.push({id:tid++,contato_id:"ct-lead3",titulo:"Ligar para oferecer cadastro no programa",vence_em:iso(now+864e5),responsavel:"balcao@demo",feita:false,criado_por:"gerente@demo",criado_em:iso(now)});
+  T.push({id:tid++,contato_id:"ct-app0",titulo:"Avisar que a Losartana chegou",vence_em:iso(now-2*864e5),responsavel:"farmaceutico@demo",feita:true,feita_em:iso(now-2*864e5),criado_por:"gerente@demo",criado_em:iso(now-3*864e5)});
+  set("pjdemo_contatos",C);set("pjdemo_interacoes",I);set("pjdemo_tarefas",T);
+  set("pjdemo_campanhas",[{id:1,nome:"Aniversariantes do mês (exemplo)",filtros:{aniversario:true,ids:C.filter(c=>c.aceita_whatsapp&&c.aniversario).map(c=>c.id)},mensagem:"Feliz aniversário, {nome}! 🎂 Neste mês você tem um mimo especial na Drogaria Poupe Já. É só mostrar esta mensagem no balcão.",criado_em:iso(now-864e5),criado_por:"gerente@demo",total:C.filter(c=>c.aceita_whatsapp&&c.aniversario).length,enviados_ids:[]}]);
 }
 const db=LIVE?supaDB():demoDB();
 
 /* ======================================================================
    ESTADO GLOBAL
    ====================================================================== */
-const S={convites:[],produtos:[],pedidos:[],lotes:[],cupons:[],agendamentos:[],admins:[],auditoria:[],cfg:{}};
+const S={contatos:[],interacoes:[],tarefas:[],campanhas:[],convites:[],produtos:[],pedidos:[],lotes:[],cupons:[],agendamentos:[],admins:[],auditoria:[],cfg:{}};
 let view="dashboard",soundOn=false,newIds=new Set();
 const prodById=id=>S.produtos.find(p=>p.id===id);
 const STATUS={recebido:["Novo","sa"],confirmado:["Confirmado","sa"],separando:["Separando","sa"],saiu:["Em rota de entrega","su"],pronto:["Pronto p/ retirada","su"],entregue:["Concluído","sg"],cancelado:["Cancelado","sr"]};
@@ -656,6 +681,8 @@ function alerts(){
   const venc=S.lotes.filter(l=>l.validade&&l.quantidade>0&&daysTo(l.validade)<0);if(venc.length)A.push({i:"☠️",c:"sr",t:`${venc.length} lote(s) vencido(s) ainda em estoque`,go:"catalogo",arg:"validade"});
   const pv=S.lotes.filter(l=>l.validade&&l.quantidade>0&&daysTo(l.validade)>=0&&daysTo(l.validade)<=c.diasValidade);if(pv.length)A.push({i:"⏳",c:"sa",t:`${pv.length} lote(s) vencendo em até ${c.diasValidade} dias`,go:"catalogo",arg:"validade"});
   const ag=S.agendamentos.filter(a=>a.status==="solicitado");if(ag.length)A.push({i:"🩺",c:"su",t:`${ag.length} agendamento(s) para confirmar`,go:"servicos"});
+  const late7=addDays(new Date(),-7).toISOString(),leads=S.contatos.filter(c=>c.etapa==="novo"&&c.criado_em>=late7);if(leads.length)A.push({i:"🤝",c:"su",t:`${leads.length} novo(s) contato(s) para atender no CRM`,go:"crm",arg:"funil"});
+  const tv=S.tarefas.filter(t=>!t.feita&&t.vence_em&&new Date(t.vence_em)<new Date());if(tv.length)A.push({i:"📌",c:"sr",t:`${tv.length} tarefa(s) atrasada(s) no CRM`,s:tv.slice(0,3).map(t=>t.titulo).join(", "),go:"crm",arg:"tarefas"});
   const semT=S.produtos.filter(p=>p.categoria==="med"&&!p.tarja);if(semT.length)A.push({i:"🏷️",c:"sa",t:`${semT.length} medicamento(s) sem tarja definida`,go:"catalogo",arg:"semtarja"});
   return A.filter(a=>canView(a.go));
 }
@@ -663,7 +690,8 @@ function renderBell(){
   const A=alerts(),n=$("#bellN");n.hidden=!A.length;n.textContent=A.length;
   $("#bellDrop").innerHTML=A.length?A.map((a,i)=>`<button class="al" data-alert="${i}"><i>${a.i}</i><span><b>${esc(a.t)}</b>${a.s?`<small>${esc(a.s)}</small>`:""}</span></button>`).join(""):`<div class="empty" style="padding:24px">Tudo em ordem ✓</div>`;
   const novos=S.pedidos.filter(o=>o.status==="recebido"&&o.modo!=="receita").length,rx=S.pedidos.filter(o=>o.rx_status==="pendente"&&o.status!=="cancelado").length,ag=S.agendamentos.filter(a=>a.status==="solicitado").length;
-  $$("[data-badge]").forEach(b=>{const v={novos,rx,ag}[b.dataset.badge];b.hidden=!v;b.textContent=v});
+  const crm=S.contatos.filter(c=>c.etapa==="novo").length+S.tarefas.filter(t=>!t.feita&&t.vence_em&&new Date(t.vence_em)<new Date()).length;
+  $$("[data-badge]").forEach(b=>{const v={novos,rx,ag,crm}[b.dataset.badge];b.hidden=!v;b.textContent=v});
   document.title=(novos?`(${novos}) `:"")+"Painel Poupe Já";
 }
 
@@ -732,8 +760,8 @@ const mHead=t=>`<div class="mh"><h3 id="mTitle">${t}</h3><button class="x" data-
    ====================================================================== */
 async function loadAll(){
   const since=addDays(new Date(),-120).toISOString();
-  const want=["produtos","pedidos","lotes","agendamentos"];if(me.papel==="admin")want.push("cupons","admins","auditoria","convites");
-  const res=await Promise.all(want.map(t=>db.list(t,t==="pedidos"?{since:["criado_em",since]}:t==="auditoria"?{max:1000}:{}).catch(e=>{console.warn(t,e);return[]})));
+  const want=["produtos","pedidos","lotes","agendamentos"];if(me.papel==="admin")want.push("cupons","admins","auditoria","convites","campanhas");if(canView("crm"))want.push("contatos","interacoes","tarefas");
+  const res=await Promise.all(want.map(t=>db.list(t,t==="pedidos"?{since:["criado_em",since]}:t==="auditoria"?{max:1000}:t==="interacoes"?{max:3000}:{}).catch(e=>{console.warn(t,e);return[]})));
   want.forEach((t,i)=>S[t]=res[i]);
   S.cfg=Object.assign({},CFG,await db.getConfig());
 }
@@ -745,10 +773,10 @@ async function refresh(table){
   if(table==="pedidos"&&me.papel==="admin")try{S.cupons=await db.list("cupons")}catch(e){}
   if(table==="pedidos"){const novos=S.pedidos.filter(o=>!before.has(o.id));if(novos.length&&before.size){novos.forEach(o=>newIds.add(o.id));beep();toast(`🛎️ ${novos.length} novo(s): ${novos.map(o=>o.numero).join(", ")}`);
     try{if(document.hidden&&Notification.permission==="granted")new Notification("Poupe Já: novo pedido",{body:novos.map(o=>`${o.numero} · ${o.cliente_nome}`).join("\n")})}catch(e){}}}
-  const sig=JSON.stringify(S[table].map(o=>[o.id,o.status,o.rx_status,o.atualizado_em]));
+  const sig=JSON.stringify(S[table].map(o=>[o.id,o.status,o.rx_status,o.atualizado_em,o.etapa,o.feita]));
   renderBell();
   const typing=document.activeElement&&document.activeElement.matches("input,textarea,select")&&!document.activeElement.matches("#gq");
-  if(sig!==sigs[table]&&!typing&&!$("#modal").classList.contains("on")&&["dashboard","pedidos","receitas","servicos","clientes","financeiro"].includes(view))render();
+  if(sig!==sigs[table]&&!typing&&!$("#modal").classList.contains("on")&&["dashboard","pedidos","receitas","servicos","clientes","financeiro","crm"].includes(view))render();
   sigs[table]=sig;
 }
 
@@ -1308,6 +1336,215 @@ function openCliente(t){
 }
 
 /* ======================================================================
+   CRM: FUNIL, CONTATOS, FICHA, TAREFAS E CAMPANHAS
+   ====================================================================== */
+const ETAPAS=[["novo","Novo contato","su"],["contato","Em conversa","sa"],["cliente","Cliente","sg"],["fiel","Cliente fiel","sg"],["perdido","Inativo / perdido","sn"]];
+const ETN=Object.fromEntries(ETAPAS.map(e=>[e[0],e]));
+const ORIG={site_fidelidade:"Site · Fidelidade",site_ofertas:"Site · Ofertas",site_contato:"Site · Fale conosco",app:"App",balcao:"Balcão",whatsapp:"WhatsApp",manual:"Cadastro manual",importacao:"Importado"};
+const TIPOS_INT={nota:"📝 Nota",ligacao:"📞 Ligação",whatsapp:"💬 WhatsApp",visita:"🏪 Visita na loja",pedido:"🛍️ Pedido",formulario:"🌐 Formulário do site",servico:"🩺 Serviço",campanha:"📣 Campanha",etapa:"➡️ Etapa"};
+const CR={tab:"funil",q:"",orig:"",et:"",seg:"",mine:false,tf:"abertas"};
+const etBadge=e=>{const x=ETN[e]||ETN.novo;return`<span class="sb ${x[2]}">${x[1]}</span>`};
+const ctById=id=>S.contatos.find(c=>c.id===id);
+const ctByTel=t=>S.contatos.find(c=>tel(c.telefone)===tel(t).replace(/^55(?=\d{10,11}$)/,""));
+const first=n=>String(n||"").trim().split(" ")[0]||"";
+const isBdayMonth=c=>c.aniversario&&+c.aniversario.slice(5,7)===new Date().getMonth()+1;
+const diasSem=c=>c.ultimo_contato?Math.floor((Date.now()-new Date(c.ultimo_contato))/864e5):999;
+const recOf=c=>recompras().filter(r=>r.c.tel===tel(c.telefone)).sort((a,b)=>a.falta-b.falta);
+async function logInt(cid,tipo,texto){try{const r=await db.insert("interacoes",{contato_id:cid,tipo,texto,por:me.email});S.interacoes.unshift(r);const c=ctById(cid);if(c&&["ligacao","whatsapp","visita","campanha","nota"].includes(tipo)){const u=await db.update("contatos",cid,{ultimo_contato:nowISO()});Object.assign(c,u)}return r}catch(e){toast("Erro: "+e.message,1)}}
+async function setEtapa(c,et){if(c.etapa===et)return;const de=ETN[c.etapa]?.[1]||c.etapa;try{const u=await db.update("contatos",c.id,{etapa:et});Object.assign(c,u);await logInt(c.id,"etapa",`${de} → ${ETN[et][1]}`);toast(`${first(c.nome)}: ${ETN[et][1]}`)}catch(e){toast("Erro: "+e.message,1)}}
+function crmFiltered(){const q=norm(CR.q),d=tel(CR.q);
+  return S.contatos.filter(c=>{
+    if(CR.orig&&c.origem!==CR.orig)return false;if(CR.et&&c.etapa!==CR.et)return false;if(CR.mine&&c.responsavel!==me.email)return false;
+    switch(CR.seg){case"aniv":if(!isBdayMonth(c))return false;break;case"inativos":if(diasSem(c)<60)return false;break;case"continuo":if(!(c.interesses||[]).includes("Uso contínuo")&&!recOf(c).length)return false;break;case"whats":if(!c.aceita_whatsapp)return false;break}
+    return!q||norm(`${c.nome} ${c.email} ${(c.tags||[]).join(" ")} ${(c.interesses||[]).join(" ")}`).includes(q)||(d.length>=4&&tel(c.telefone).includes(d))})}
+VIEWFN.crm=arg=>{
+  if(arg){CR.tab=arg;viewArg=null}
+  if(CR.tab==="campanhas"&&!can("campanhas"))CR.tab="funil";
+  const T=[["funil","Funil"],["contatos","Contatos"],["tarefas",`Tarefas${S.tarefas.filter(t=>!t.feita).length?` (${S.tarefas.filter(t=>!t.feita).length})`:""}`],...(can("campanhas")?[["campanhas","Campanhas"]]:[])];
+  const tot=S.contatos.length,novos=S.contatos.filter(c=>c.etapa==="novo").length,ok=S.contatos.filter(c=>c.aceita_whatsapp).length,aniv=S.contatos.filter(isBdayMonth).length;
+  const toolbar=`<div class="tb"><input class="in" id="crq" type="search" placeholder="Nome, telefone, tag ou interesse" value="${esc(CR.q)}">
+    <select class="in" id="crOrig" aria-label="Origem"><option value="">Todas as origens</option>${Object.entries(ORIG).map(([k,n])=>`<option value="${k}" ${CR.orig===k?"selected":""}>${n}</option>`).join("")}</select>
+    <label class="chk" style="min-height:0"><input type="checkbox" id="crMine" ${CR.mine?"checked":""}>Só os meus</label></div>`;
+  let body="";
+  if(CR.tab==="funil"){const L=crmFiltered();
+    body=toolbar+`<p class="hint" style="margin:-4px 0 10px">Arraste o cartão para mudar a etapa (no celular, use o seletor do cartão). Toque no nome para abrir a ficha.</p>
+    <div style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:10px;overflow-x:auto;padding-bottom:10px">${ETAPAS.map(([k,n,c])=>{const cs=L.filter(x=>x.etapa===k).sort((a,b)=>(b.ultimo_contato||"").localeCompare(a.ultimo_contato||""));
+      return`<div class="card" data-col="${k}" style="background:var(--card2);padding:10px;min-height:300px"><div class="row" style="margin-bottom:8px"><span class="sb ${c}">${n}</span><b class="mut" style="margin-left:auto">${cs.length}</b></div>
+       <div style="display:grid;gap:8px">${cs.slice(0,60).map(x=>`<div class="card" draggable="true" data-card="${esc(x.id)}" style="padding:10px;cursor:grab"><button class="ctn" data-ct="${esc(x.id)}" style="font-weight:700;text-align:left;display:block;width:100%">${esc(x.nome||"Sem nome")}</button>
+         <small class="mut">${esc(ORIG[x.origem]||x.origem||"")} · ${x.ultimo_contato?ago(x.ultimo_contato):"sem contato"}</small>
+         <div class="tags">${x.aceita_whatsapp?'<span class="tag m">💬 aceita</span>':""}${isBdayMonth(x)?'<span class="tag o">🎂 mês</span>':""}${(x.tags||[]).slice(0,2).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${S.tarefas.some(t=>t.contato_id===x.id&&!t.feita)?'<span class="tag z">📌 tarefa</span>':""}</div>
+         <select class="in" data-etsel="${esc(x.id)}" aria-label="Etapa" style="margin-top:6px;min-height:32px;font-size:.78rem;padding:4px 8px">${ETAPAS.map(e=>`<option value="${e[0]}" ${e[0]===k?"selected":""}>${e[1]}</option>`).join("")}</select></div>`).join("")}
+        ${cs.length>60?`<p class="hint">+${cs.length-60} na aba Contatos</p>`:""}</div></div>`}).join("")}</div>`}
+  else if(CR.tab==="contatos"){const L=crmFiltered().sort((a,b)=>(b.ultimo_contato||b.criado_em||"").localeCompare(a.ultimo_contato||a.criado_em||""));
+    body=toolbar+`<div class="chips">${[["","Todos"],["aniv","🎂 Aniversariantes do mês"],["inativos","😴 Sem contato há 60+ dias"],["continuo","💊 Uso contínuo"],["whats","💬 Aceitam WhatsApp"]].map(([k,n])=>`<button class="chip ${CR.seg===k?"on":""}" data-crseg="${k}">${n}</button>`).join("")}
+      <select class="in" id="crEt" style="width:auto;min-height:34px" aria-label="Etapa"><option value="">Todas as etapas</option>${ETAPAS.map(e=>`<option value="${e[0]}" ${CR.et===e[0]?"selected":""}>${e[1]}</option>`).join("")}</select></div>
+    <div class="row" style="margin-bottom:10px;flex-wrap:wrap"><button class="btn sm" id="crNew">+ Novo contato</button><button class="btn sm ghost" id="crFromOrders">Trazer clientes dos pedidos</button><button class="btn sm ghost" id="crExp">Exportar CSV</button><span class="hint" style="margin-left:auto">${L.length} contato(s)</span></div>
+    ${L.length?`<div class="tw"><table class="t"><thead><tr><th>Contato</th><th>Etapa</th><th class="hide-m">Origem</th><th class="hide-m">Interesses / tags</th><th>WhatsApp</th><th class="hide-m">Aniversário</th><th>Último contato</th></tr></thead><tbody>${L.slice(0,400).map(c=>`<tr data-ct="${esc(c.id)}" style="cursor:pointer"><td><b>${esc(c.nome||"Sem nome")}</b><br><small class="mut">${esc(c.telefone||"")}</small></td><td>${etBadge(c.etapa)}</td><td class="hide-m mut">${esc(ORIG[c.origem]||c.origem||"")}</td>
+      <td class="hide-m"><div class="tags">${[...(c.interesses||[]),...(c.tags||[])].slice(0,4).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div></td><td>${c.aceita_whatsapp?'<span class="sb sg">Aceita</span>':'<span class="sb sn">Não</span>'}</td><td class="hide-m nw">${c.aniversario?fmtD(c.aniversario).slice(0,5):"—"}</td><td class="nw">${c.ultimo_contato?ago(c.ultimo_contato):"—"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty"><div class="e">🤝</div>Nenhum contato com esse filtro.</div>`}`}
+  else if(CR.tab==="tarefas"){const now=new Date(),end=new Date();end.setHours(23,59,59,999);
+    let L=S.tarefas.filter(t=>!CR.mine||t.responsavel===me.email);
+    const grp=[["Atrasadas","sr",L.filter(t=>!t.feita&&t.vence_em&&new Date(t.vence_em)<now)],["Hoje","sa",L.filter(t=>!t.feita&&t.vence_em&&new Date(t.vence_em)>=now&&new Date(t.vence_em)<=end)],["Próximas","su",L.filter(t=>!t.feita&&(!t.vence_em||new Date(t.vence_em)>end))],["Concluídas recentes","sg",L.filter(t=>t.feita).sort((a,b)=>(b.feita_em||"").localeCompare(a.feita_em||"")).slice(0,15)]];
+    body=`<div class="row" style="margin-bottom:12px;flex-wrap:wrap"><button class="btn sm" id="tfNew">+ Nova tarefa</button><label class="chk" style="min-height:0"><input type="checkbox" id="crMine" ${CR.mine?"checked":""}>Só as minhas</label></div>
+    ${grp.map(([n,c,arr])=>`<div class="card pad" style="margin-bottom:12px"><h3 class="t"><span class="sb ${c}">${n}</span><small>${arr.length}</small></h3>${arr.length?arr.map(t=>{const ct=ctById(t.contato_id);return`<div class="li-card" style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
+      <input type="checkbox" data-tfdone="${t.id}" ${t.feita?"checked":""} aria-label="Concluída" style="width:20px;height:20px;accent-color:var(--green)">
+      <div style="flex:1;min-width:0"><b style="${t.feita?"text-decoration:line-through;color:var(--muted)":""}">${esc(t.titulo)}</b><br><small class="mut">${ct?`<button class="ctn" data-ct="${esc(ct.id)}" style="color:var(--blue);font-weight:600">${esc(ct.nome)}</button> · `:""}${t.vence_em?fmtDT(t.vence_em):"sem prazo"}${t.responsavel?" · "+esc(t.responsavel):""}</small></div>
+      ${ct&&ct.telefone&&!t.feita?`<a class="btn sm green" target="_blank" rel="noopener" href="${waLink(ct.telefone,`Olá, ${first(ct.nome)}! Aqui é da Drogaria Poupe Já.`)}" data-logwa="${esc(ct.id)}">💬</a>`:""}</div>`}).join(""):`<p class="mut">Nada aqui.</p>`}</div>`).join("")}`}
+  else body=renderCampanhas();
+  $("#view").innerHTML=`<div class="top"><h2>CRM<small>Relacionamento com clientes</small></h2>${db.live?"":`<span class="demo-bar">Modo demonstração · dados fictícios</span>`}</div>
+   <div class="kpis"><button class="kpi" data-crtab="contatos"><span>Contatos</span><b>${N(tot)}</b></button><button class="kpi ${novos?"warn":""}" data-crtab="funil"><span>Novos para atender</span><b>${novos}</b></button><button class="kpi" data-crseg="whats"><span>Aceitam WhatsApp</span><b>${N(ok)}</b></button><button class="kpi" data-crseg="aniv"><span>Aniversariantes do mês</span><b>${aniv}</b></button></div>
+   <div class="tabs">${T.map(([k,n])=>`<button class="tab ${CR.tab===k?"on":""}" data-crtab="${k}">${n}</button>`).join("")}</div>${body}`;
+  bindCrm();
+};
+function bindCrm(){
+  const q=$("#crq");if(q)q.oninput=()=>{CR.q=q.value;const p=q.selectionStart;VIEWFN.crm();const n=$("#crq");n.focus();n.setSelectionRange(p,p)};
+  if($("#crOrig"))$("#crOrig").onchange=e=>{CR.orig=e.target.value;VIEWFN.crm()};
+  if($("#crEt"))$("#crEt").onchange=e=>{CR.et=e.target.value;VIEWFN.crm()};
+  if($("#crMine"))$("#crMine").onchange=e=>{CR.mine=e.target.checked;VIEWFN.crm()};
+  if($("#crNew"))$("#crNew").onclick=()=>openContato(null);
+  if($("#tfNew"))$("#tfNew").onclick=()=>openTarefa(null);
+  if($("#crExp"))$("#crExp").onclick=()=>download(`crm-contatos-${todayKey()}.csv`,csv(crmFiltered(),[["nome","Nome"],["telefone","Telefone"],["email","E-mail"],[c=>ETN[c.etapa]?.[1],"Etapa"],[c=>ORIG[c.origem]||c.origem,"Origem"],[c=>(c.interesses||[]).join(", "),"Interesses"],[c=>(c.tags||[]).join(", "),"Tags"],[c=>c.aceita_whatsapp?"sim":"não","Aceita WhatsApp"],[c=>fmtD(c.aniversario),"Aniversário"],["bairro","Bairro"],[c=>fmtDT(c.ultimo_contato),"Último contato"]]));
+  if($("#crFromOrders"))$("#crFromOrders").onclick=async e=>{const novos=clientes().filter(c=>!ctByTel(c.tel));if(!novos.length){toast("Todos os clientes dos pedidos já estão no CRM");return}
+    const b=e.currentTarget;b.disabled=true;b.textContent=`Trazendo ${novos.length}…`;
+    try{for(const c of novos){const r=await db.insert("contatos",{nome:c.nome,telefone:c.tel.replace(/^55(?=\d{10,11}$)/,""),origem:"app",etapa:c.pedidos>=3?"fiel":"cliente",ultimo_contato:c.ultimo,interesses:[],tags:[],aceita_whatsapp:false});S.contatos.unshift(r)}toast(`${novos.length} cliente(s) adicionados ao CRM`)}catch(err){toast("Erro: "+err.message,1)}VIEWFN.crm()};
+  // arrastar e soltar no funil
+  $$("[data-card]").forEach(c=>c.ondragstart=e=>{e.dataTransfer.setData("text/plain",c.dataset.card);c.style.opacity=".5"});
+  $$("[data-card]").forEach(c=>c.ondragend=()=>c.style.opacity="");
+  $$("[data-col]").forEach(col=>{col.ondragover=e=>{e.preventDefault();col.style.outline="2px dashed var(--red)"};col.ondragleave=()=>col.style.outline="";
+    col.ondrop=async e=>{e.preventDefault();col.style.outline="";const c=ctById(e.dataTransfer.getData("text/plain"));if(c){await setEtapa(c,col.dataset.col);VIEWFN.crm()}}});
+  $$("[data-etsel]").forEach(s=>s.onchange=async()=>{const c=ctById(s.dataset.etsel);await setEtapa(c,s.value);VIEWFN.crm()});
+  $$("[data-tfdone]").forEach(x=>x.onchange=async()=>{const t=S.tarefas.find(y=>y.id===+x.dataset.tfdone);try{const r=await db.update("tarefas",t.id,{feita:x.checked,feita_em:x.checked?nowISO():null});Object.assign(t,r);toast(x.checked?"Tarefa concluída ✓":"Tarefa reaberta");VIEWFN.crm();renderBell()}catch(e){toast("Erro: "+e.message,1)}});
+  bindCampanhas();
+}
+
+/* ---------- ficha do contato ---------- */
+async function openContato(id){
+  const c=id?{...ctById(id)}:{nome:"",telefone:"",etapa:"novo",origem:"manual",interesses:[],tags:[],aceita_whatsapp:false};
+  let ints=id?S.interacoes.filter(i=>i.contato_id===id):[];
+  if(id&&db.live){try{ints=await db.listWhere("interacoes","contato_id",id)}catch(e){}}
+  const t=tel(c.telefone),peds=t?S.pedidos.filter(o=>tel(o.cliente_tel).replace(/^55(?=\d{10,11}$)/,"")===t):[],ags=t?S.agendamentos.filter(a=>tel(a.cliente_tel).replace(/^55(?=\d{10,11}$)/,"")===t):[];
+  const gasto=peds.filter(vendas).reduce((s,o)=>s+(+o.total||0),0),rec=id?recOf(c):[],tfs=id?S.tarefas.filter(x=>x.contato_id===id):[];
+  const team=(S.admins.length?S.admins:[{email:me.email,nome:me.nome}]).filter(a=>a.ativo!==false);
+  const tl=[...ints.map(i=>({em:i.em,h:`<b>${TIPOS_INT[i.tipo]||esc(i.tipo)}</b> ${esc(i.texto||"")}`,por:i.por})),...ags.filter(a=>!ints.some(i=>i.tipo==="servico")).map(a=>({em:a.criado_em,h:`<b>🩺 Serviço</b> ${esc(a.servico)} · ${fmtD(a.data)} ${esc(a.hora||"")} · ${AGST[a.status]?.[0]||a.status}`}))].sort((a,b)=>(b.em||"").localeCompare(a.em||""));
+  const dt=v=>v?String(v).slice(0,10):"";
+  openModal(mHead(id?esc(c.nome||"Contato"):"Novo contato")+`<div class="mb">
+   ${id?`<div class="row" style="flex-wrap:wrap;margin-bottom:12px"><select class="in" id="ctEt" style="width:auto" aria-label="Etapa">${ETAPAS.map(e=>`<option value="${e[0]}" ${c.etapa===e[0]?"selected":""}>${e[1]}</option>`).join("")}</select>
+     <select class="in" id="ctResp" style="width:auto" aria-label="Responsável"><option value="">Sem responsável</option>${team.map(a=>`<option value="${esc(a.email)}" ${c.responsavel===a.email?"selected":""}>${esc(a.nome||a.email)}</option>`).join("")}</select>
+     ${c.telefone?`<a class="btn sm green" id="ctWa" target="_blank" rel="noopener" href="${waLink(c.telefone,`Olá, ${first(c.nome)}! Aqui é da Drogaria Poupe Já.`)}">💬 WhatsApp</a><a class="btn sm ghost" id="ctCall" href="tel:+55${tel(c.telefone)}">📞 Ligar</a>`:""}</div>
+    <div class="kpis"><div class="kpi"><span>Pedidos pelo app</span><b>${peds.filter(vendas).length}</b></div><div class="kpi"><span>Total gasto</span><b class="num">${R(gasto)}</b></div><div class="kpi"><span>Pontos estimados</span><b>${N(Math.floor(gasto))}</b></div><div class="kpi"><span>Cliente desde</span><b style="font-size:1.05rem">${fmtD(c.criado_em)}</b></div></div>`:""}
+   <div class="grid2" style="align-items:start">
+    <form class="card pad" id="ctForm" novalidate><h3 class="t">Dados</h3>
+     <div class="g2"><div class="f"><label class="l" for="ctNome">Nome *</label><input class="in" id="ctNome" value="${esc(c.nome||"")}"></div><div class="f"><label class="l" for="ctTel">Celular *</label><input class="in" id="ctTel" inputmode="tel" value="${esc(c.telefone||"")}"></div></div>
+     <div class="g2"><div class="f"><label class="l" for="ctEmail">E-mail</label><input class="in" id="ctEmail" type="email" value="${esc(c.email||"")}"></div><div class="f"><label class="l" for="ctNasc">Nascimento</label><input class="in" id="ctNasc" type="date" value="${dt(c.aniversario)}"></div></div>
+     <div class="g2"><div class="f"><label class="l" for="ctBairro">Bairro</label><input class="in" id="ctBairro" value="${esc(c.bairro||"")}"></div><div class="f"><label class="l" for="ctOrig">Origem</label><select class="in" id="ctOrig">${Object.entries(ORIG).map(([k,n])=>`<option value="${k}" ${c.origem===k?"selected":""}>${n}</option>`).join("")}</select></div></div>
+     <div class="f"><label class="l" for="ctInt">Interesses (separe por vírgula)</label><input class="in" id="ctInt" value="${esc((c.interesses||[]).join(", "))}" placeholder="Uso contínuo, Dermocosméticos"></div>
+     <div class="f"><label class="l" for="ctTags">Tags (separe por vírgula)</label><input class="in" id="ctTags" value="${esc((c.tags||[]).join(", "))}" placeholder="Hipertenso, Diabético, Gestante"></div>
+     <div class="f"><label class="l" for="ctObs">Observações</label><textarea class="in" id="ctObs" rows="2">${esc(c.observacoes||"")}</textarea></div>
+     <label class="chk"><input type="checkbox" id="ctOk" ${c.aceita_whatsapp?"checked":""}>Autorizou receber mensagens no WhatsApp${c.aceite_em?` <small class="mut">(desde ${fmtD(c.aceite_em)})</small>`:""}</label>
+     <p class="hint">Marque só se o cliente autorizou (formulário do site, balcão ou WhatsApp). Campanhas vão apenas para quem autorizou.</p>
+     <button class="btn" style="margin-top:8px">${id?"Salvar dados":"Cadastrar contato"}</button></form>
+    ${id?`<div style="display:grid;gap:12px">
+     <div class="card pad"><h3 class="t">Registrar contato</h3><div class="row" style="margin-bottom:8px"><select class="in" id="itTipo" style="width:auto">${["nota","ligacao","whatsapp","visita"].map(k=>`<option value="${k}">${TIPOS_INT[k]}</option>`).join("")}</select></div>
+      <textarea class="in" id="itTxt" rows="2" placeholder="O que foi conversado?"></textarea><button class="btn sm" id="itAdd" style="margin-top:8px">Registrar</button></div>
+     ${rec.length?`<div class="card pad"><h3 class="t">💊 Uso contínuo</h3>${rec.map(r=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${esc(r.p.nome)}</span>${r.falta<0?'<span class="sb sr">acabou</span>':`<span class="sb ${r.falta<=5?"sa":"su"}">${r.falta} dias</span>`}</div>`).join("")}</div>`:""}
+     <div class="card pad"><h3 class="t">📌 Tarefas<small><button class="btn sm ghost" id="ctTf">+ Tarefa</button></small></h3>${tfs.length?tfs.map(x=>`<label class="chk"><input type="checkbox" data-tfdone="${x.id}" ${x.feita?"checked":""}><span style="${x.feita?"text-decoration:line-through;color:var(--muted)":""}">${esc(x.titulo)} <small class="mut">${x.vence_em?fmtDT(x.vence_em):""}</small></span></label>`).join(""):`<p class="mut">Nenhuma tarefa.</p>`}</div>
+     <div class="card pad"><h3 class="t">Linha do tempo</h3><div style="display:grid;gap:8px;max-height:340px;overflow:auto">${tl.length?tl.map(x=>`<div style="border-left:3px solid var(--line);padding-left:10px;font-size:.86rem">${x.h}<br><small class="mut">${fmtDT(x.em)}${x.por?" · "+esc(x.por):""}</small></div>`).join(""):`<p class="mut">Sem registros ainda.</p>`}</div></div>
+    </div>`:""}
+   </div></div>
+   <div class="mf">${id&&can("apagarContato")?`<button class="btn ghost" id="ctDel" style="color:var(--crit)">Apagar dados (LGPD)</button>`:""}<button class="btn ghost push" data-mclose>Fechar</button></div>`,true);
+  $("#ctForm").onsubmit=async e=>{e.preventDefault();const nome=$("#ctNome").value.trim();let t=tel($("#ctTel").value).replace(/^55(?=\d{10,11}$)/,"");
+    if(!nome){toast("Informe o nome",1);return}if(t.length<10||t.length>11){toast("Celular inválido (DDD + número)",1);return}
+    const dup=S.contatos.find(x=>tel(x.telefone)===t&&x.id!==id);if(dup){toast("Já existe um contato com esse celular",1);openContato(dup.id);return}
+    const ok=$("#ctOk").checked,row={nome,telefone:t,email:$("#ctEmail").value.trim()||null,aniversario:$("#ctNasc").value||null,bairro:$("#ctBairro").value.trim()||null,origem:$("#ctOrig").value,
+      interesses:$("#ctInt").value.split(",").map(x=>x.trim()).filter(Boolean),tags:$("#ctTags").value.split(",").map(x=>x.trim()).filter(Boolean),observacoes:$("#ctObs").value.trim()||null,aceita_whatsapp:ok,aceite_em:ok?(c.aceite_em||nowISO()):null};
+    try{if(id){const r=await db.update("contatos",id,row);Object.assign(ctById(id),r);toast("Dados salvos ✓")}else{const r=await db.insert("contatos",{...row,etapa:"novo",ultimo_contato:nowISO()});S.contatos.unshift(r);await logInt(r.id,"nota","Cadastrado no painel");toast("Contato cadastrado");openContato(r.id)}render()}catch(err){toast("Erro: "+err.message,1)}};
+  if(!id)return;
+  $("#ctEt").onchange=async e=>{await setEtapa(ctById(id),e.target.value);render();openContato(id)};
+  $("#ctResp").onchange=async e=>{try{const r=await db.update("contatos",id,{responsavel:e.target.value||null});Object.assign(ctById(id),r);toast("Responsável definido")}catch(err){toast("Erro: "+err.message,1)}};
+  if($("#ctWa"))$("#ctWa").onclick=()=>{logInt(id,"whatsapp","Conversa iniciada pelo painel")};
+  if($("#ctCall"))$("#ctCall").onclick=()=>{logInt(id,"ligacao","Ligação pelo painel")};
+  $("#itAdd").onclick=async()=>{const tx=$("#itTxt").value.trim();if(!tx){toast("Escreva o que foi conversado",1);return}await logInt(id,$("#itTipo").value,tx);if(ctById(id).etapa==="novo")await setEtapa(ctById(id),"contato");openContato(id);render()};
+  $("#ctTf").onclick=()=>openTarefa(id);
+  $("#modal").querySelectorAll("[data-tfdone]").forEach(x=>x.onchange=async()=>{const t=S.tarefas.find(y=>y.id===+x.dataset.tfdone);try{const r=await db.update("tarefas",t.id,{feita:x.checked,feita_em:x.checked?nowISO():null});Object.assign(t,r);renderBell()}catch(e){toast("Erro: "+e.message,1)}});
+  if($("#ctDel"))$("#ctDel").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Confirmar: apagar contato, histórico e tarefas";return}
+    try{await db.remove("contatos",id);S.contatos=S.contatos.filter(x=>x.id!==id);S.interacoes=S.interacoes.filter(x=>x.contato_id!==id);S.tarefas=S.tarefas.filter(x=>x.contato_id!==id);closeModal();toast("Dados do contato apagados");render()}catch(err){toast("Erro: "+err.message,1)}};
+}
+function openTarefa(cid){
+  const team=(S.admins.length?S.admins:[{email:me.email,nome:me.nome}]).filter(a=>a.ativo!==false),amanha=new Date(Date.now()+864e5);amanha.setHours(10,0,0,0);
+  const loc=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16),ct=cid?ctById(cid):null;
+  openModal(mHead("Nova tarefa")+`<form class="mb" id="tfForm" novalidate>
+   <div class="f"><label class="l" for="tfT">O que fazer *</label><input class="in" id="tfT" placeholder="Ex.: Ligar para oferecer a recompra"></div>
+   <div class="f"><label class="l" for="tfC">Cliente (opcional)</label><input class="in" id="tfC" list="tfCl" value="${esc(ct?ct.nome:"")}" ${ct?"disabled":""} placeholder="Digite o nome"><datalist id="tfCl">${S.contatos.slice(0,800).map(c=>`<option value="${esc(c.nome)}">`).join("")}</datalist></div>
+   <div class="g2"><div class="f"><label class="l" for="tfV">Prazo</label><input class="in" id="tfV" type="datetime-local" value="${loc(amanha)}"></div><div class="f"><label class="l" for="tfR">Responsável</label><select class="in" id="tfR">${team.map(a=>`<option value="${esc(a.email)}" ${a.email===me.email?"selected":""}>${esc(a.nome||a.email)}</option>`).join("")}</select></div></div>
+  </form><div class="mf"><button class="btn ghost" data-mclose>Cancelar</button><button class="btn push" id="tfS">Criar tarefa</button></div>`);
+  $("#tfS").onclick=async()=>{const t=$("#tfT").value.trim();if(!t){toast("Descreva a tarefa",1);return}const c=ct||S.contatos.find(x=>x.nome===$("#tfC").value.trim());
+    try{const r=await db.insert("tarefas",{titulo:t,contato_id:c?.id||null,vence_em:$("#tfV").value?new Date($("#tfV").value).toISOString():null,responsavel:$("#tfR").value,feita:false,criado_por:me.email});S.tarefas.push(r);toast("Tarefa criada");if(cid)openContato(cid);else{closeModal();VIEWFN.crm()}renderBell()}catch(e){toast("Erro: "+e.message,1)}};
+}
+
+/* ---------- campanhas e segmentos ---------- */
+const CP={f:{etapas:[],origens:[],interesses:[],tags:"",aniv:false,inativos:"",recompra:"",bairro:""},msg:"",nome:""};
+const MODELOS=[["🎂 Aniversário","Feliz aniversário, {nome}! 🎂 Neste mês você tem um mimo especial na Drogaria Poupe Já. É só mostrar esta mensagem no balcão."],
+  ["😴 Sentimos sua falta","Oi, {nome}! Faz tempo que você não passa na Poupe Já 💚 Esta semana temos ofertas em dermocosméticos e vitaminas. Peça pelo app ou pelo WhatsApp!"],
+  ["💊 Recompra","Olá, {nome}! Seu {produto} deve estar acabando. Quer que a gente separe a próxima caixa? Entregamos em casa. 🛵"],
+  ["🏷️ Oferta","{nome}, chegou oferta na Poupe Já! ☀️ Protetores solares com desconto até domingo. Peça pelo app: poupeja-app.vercel.app"]];
+function segmento(f){
+  const recMap=new Map();if(f.recompra!==""){recompras().filter(r=>r.falta<=+f.recompra).forEach(r=>{if(!recMap.has(r.c.tel))recMap.set(r.c.tel,r.p.nome)})}
+  return S.contatos.filter(c=>{
+    if(!c.aceita_whatsapp||!c.telefone)return false;
+    if(f.etapas.length&&!f.etapas.includes(c.etapa))return false;if(f.origens.length&&!f.origens.includes(c.origem))return false;
+    if(f.interesses.length&&!f.interesses.some(i=>(c.interesses||[]).includes(i)))return false;
+    if(f.tags&&!f.tags.split(",").map(x=>norm(x.trim())).filter(Boolean).some(t=>(c.tags||[]).map(norm).includes(t)))return false;
+    if(f.aniv&&!isBdayMonth(c))return false;if(f.inativos!==""&&diasSem(c)<+f.inativos)return false;
+    if(f.recompra!==""&&!recMap.has(tel(c.telefone)))return false;if(f.bairro&&!norm(c.bairro).includes(norm(f.bairro)))return false;return true}).map(c=>({c,produto:recMap.get(tel(c.telefone))||""}));
+}
+const personal=(msg,x)=>msg.replace(/\{nome\}/g,first(x.c.nome)||"tudo bem").replace(/\{produto\}/g,x.produto||"remédio");
+function renderCampanhas(){
+  const f=CP.f,seg=segmento(f),allInt=[...new Set(S.contatos.flatMap(c=>c.interesses||[]))].sort();
+  return`<div class="box y" style="margin-bottom:12px">As campanhas vão só para quem <b>autorizou</b> receber mensagens (LGPD). Envie aos poucos e com mensagens úteis: o WhatsApp pode bloquear números que disparam muitas mensagens iguais.</div>
+  <div class="grid2" style="align-items:start"><div class="card pad"><h3 class="t">1. Quem vai receber</h3>
+   <label class="l">Etapa</label><div class="chips">${ETAPAS.map(e=>`<label class="chip" style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" data-cpet="${e[0]}" ${f.etapas.includes(e[0])?"checked":""}>${e[1]}</label>`).join("")}</div>
+   <label class="l">Origem</label><div class="chips">${Object.entries(ORIG).map(([k,n])=>`<label class="chip" style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" data-cpor="${k}" ${f.origens.includes(k)?"checked":""}>${n}</label>`).join("")}</div>
+   ${allInt.length?`<label class="l">Interesse</label><div class="chips">${allInt.map(i=>`<label class="chip" style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" data-cpin="${esc(i)}" ${f.interesses.includes(i)?"checked":""}>${esc(i)}</label>`).join("")}</div>`:""}
+   <div class="g2"><div class="f"><label class="l" for="cpTags">Tags</label><input class="in" id="cpTags" value="${esc(f.tags)}" placeholder="Hipertenso, Gestante"></div><div class="f"><label class="l" for="cpBairro">Bairro</label><input class="in" id="cpBairro" value="${esc(f.bairro)}"></div></div>
+   <div class="g2"><div class="f"><label class="l" for="cpIn">Sem contato há pelo menos (dias)</label><input class="in" id="cpIn" inputmode="numeric" value="${esc(f.inativos)}" placeholder="ex.: 60"></div><div class="f"><label class="l" for="cpRec">Remédio acabando em até (dias)</label><input class="in" id="cpRec" inputmode="numeric" value="${esc(f.recompra)}" placeholder="ex.: 7"></div></div>
+   <label class="chk"><input type="checkbox" id="cpAniv" ${f.aniv?"checked":""}>🎂 Só aniversariantes do mês</label>
+   <div class="box b" style="margin-top:10px"><b>${seg.length}</b> contato(s) autorizados neste segmento${seg.length?": "+esc(seg.slice(0,5).map(x=>first(x.c.nome)).join(", "))+(seg.length>5?"…":""):""}</div></div>
+  <div class="card pad"><h3 class="t">2. Mensagem</h3><div class="chips">${MODELOS.map((m,i)=>`<button class="chip" data-cpmod="${i}">${m[0]}</button>`).join("")}</div>
+   <div class="f"><label class="l" for="cpNome">Nome da campanha</label><input class="in" id="cpNome" value="${esc(CP.nome)}" placeholder="Ex.: Aniversariantes de dezembro"></div>
+   <div class="f"><label class="l" for="cpMsg">Texto ({nome} vira o primeiro nome; {produto} o remédio que está acabando)</label><textarea class="in" id="cpMsg" rows="5">${esc(CP.msg)}</textarea></div>
+   ${seg.length&&CP.msg?`<div class="box g" style="white-space:pre-wrap;margin-bottom:10px">${esc(personal(CP.msg,seg[0]))}</div>`:""}
+   <button class="btn" id="cpCreate" ${seg.length&&CP.msg.trim()?"":"disabled"}>Criar campanha para ${seg.length} contato(s)</button></div></div>
+  <h3 class="t" style="margin-top:14px">Campanhas criadas</h3>
+  ${S.campanhas.length?`<div class="tw"><table class="t"><thead><tr><th>Campanha</th><th>Criada</th><th class="r">Contatos</th><th class="r">Enviadas</th><th></th></tr></thead><tbody>${S.campanhas.map(c=>{const n=(c.enviados_ids||[]).length;return`<tr><td><b>${esc(c.nome)}</b><br><small class="mut">${esc(c.mensagem.slice(0,70))}${c.mensagem.length>70?"…":""}</small></td><td class="nw">${fmtDT(c.criado_em)}</td><td class="r num">${c.total}</td><td class="r num">${n} ${c.total?`<small class="mut">(${Math.round(n/c.total*100)}%)</small>`:""}</td><td class="r"><button class="btn sm ${n<c.total?"":"ghost"}" data-cpopen="${c.id}">${n<c.total?"Enviar":"Ver"}</button></td></tr>`}).join("")}</tbody></table></div>`:`<p class="mut">Nenhuma campanha ainda.</p>`}`;
+}
+function bindCampanhas(){
+  if(!$("#cpMsg"))return;
+  const re=()=>{const p=document.activeElement?.id;VIEWFN.crm();if(p&&$("#"+p)){const el=$("#"+p);el.focus();if(el.setSelectionRange&&el.value!=null)try{el.setSelectionRange(el.value.length,el.value.length)}catch(x){}}};
+  $$("[data-cpet]").forEach(x=>x.onchange=()=>{CP.f.etapas=$$("[data-cpet]:checked").map(y=>y.dataset.cpet);re()});
+  $$("[data-cpor]").forEach(x=>x.onchange=()=>{CP.f.origens=$$("[data-cpor]:checked").map(y=>y.dataset.cpor);re()});
+  $$("[data-cpin]").forEach(x=>x.onchange=()=>{CP.f.interesses=$$("[data-cpin]:checked").map(y=>y.dataset.cpin);re()});
+  $("#cpAniv").onchange=e=>{CP.f.aniv=e.target.checked;re()};
+  [["#cpTags","tags"],["#cpBairro","bairro"],["#cpIn","inativos"],["#cpRec","recompra"]].forEach(([s,k])=>$(s).onchange=e=>{CP.f[k]=k==="inativos"||k==="recompra"?e.target.value.replace(/\D/g,""):e.target.value.trim();re()});
+  $("#cpNome").oninput=e=>CP.nome=e.target.value;
+  $("#cpMsg").onchange=e=>{CP.msg=e.target.value;re()};$("#cpMsg").oninput=e=>{CP.msg=e.target.value;$("#cpCreate").disabled=!(segmento(CP.f).length&&CP.msg.trim())};
+  $$("[data-cpmod]").forEach(b=>b.onclick=()=>{const m=MODELOS[+b.dataset.cpmod];CP.msg=m[1];if(!CP.nome)CP.nome=m[0].replace(/^\S+\s/,"")+" · "+new Date().toLocaleDateString("pt-BR",{month:"long"});if(b.dataset.cpmod==="0")CP.f.aniv=true;if(b.dataset.cpmod==="2"&&CP.f.recompra==="")CP.f.recompra="7";if(b.dataset.cpmod==="1"&&CP.f.inativos==="")CP.f.inativos="60";VIEWFN.crm()});
+  $("#cpCreate").onclick=async()=>{CP.msg=$("#cpMsg").value;const seg=segmento(CP.f);if(!seg.length||!CP.msg.trim())return;const nome=$("#cpNome").value.trim()||"Campanha "+fmtD(nowISO());
+    try{const r=await db.insert("campanhas",{nome,filtros:{...CP.f,ids:seg.map(x=>x.c.id),produtos:Object.fromEntries(seg.filter(x=>x.produto).map(x=>[x.c.id,x.produto]))},mensagem:CP.msg.trim(),criado_por:me.email,total:seg.length,enviados_ids:[]});S.campanhas.unshift(r);CP.msg="";CP.nome="";openEnvio(r.id)}catch(e){toast("Erro: "+e.message,1)}};
+  $$("[data-cpopen]").forEach(b=>b.onclick=()=>openEnvio(+b.dataset.cpopen));
+}
+function openEnvio(id){
+  const cp=S.campanhas.find(c=>c.id===id);if(!cp)return;
+  const ids=(cp.filtros&&cp.filtros.ids)||[],prods=(cp.filtros&&cp.filtros.produtos)||{},list=ids.map(i=>ctById(i)).filter(Boolean),sent=new Set(cp.enviados_ids||[]);
+  openModal(mHead("Enviar: "+esc(cp.nome))+`<div class="mb"><p class="hint" style="margin-bottom:8px">Toque em <b>Enviar</b> em cada contato: o WhatsApp abre com a mensagem pronta e o envio fica registrado na ficha do cliente.</p>
+   <div class="prog" style="margin-bottom:12px"><i style="width:${list.length?sent.size/list.length*100:0}%"></i></div><p class="hint" id="cpProg">${sent.size} de ${list.length} enviadas</p>
+   <div class="tw"><table class="t"><tbody>${list.map(c=>{const x={c,produto:prods[c.id]||""},msg=personal(cp.mensagem,x),ok=c.aceita_whatsapp;return`<tr><td><b>${esc(c.nome)}</b><br><small class="mut">${esc(c.telefone)}</small></td><td class="hide-m"><small>${esc(msg.slice(0,90))}${msg.length>90?"…":""}</small></td>
+     <td class="r nw">${!ok?'<span class="sb sn">Retirou a autorização</span>':sent.has(c.id)?'<span class="sb sg">Enviada ✓</span>':`<a class="btn sm green" target="_blank" rel="noopener" href="${waLink(c.telefone,msg)}" data-cpsend="${esc(c.id)}">Enviar</a>`}</td></tr>`}).join("")}</tbody></table></div></div>
+   <div class="mf"><button class="btn ghost push" data-mclose>Fechar</button></div>`,true);
+  $("#modal").querySelectorAll("[data-cpsend]").forEach(a=>a.addEventListener("click",async()=>{const cid=a.dataset.cpsend;const upd=[...new Set([...(cp.enviados_ids||[]),cid])];
+    try{const r=await db.update("campanhas",cp.id,{enviados_ids:upd});Object.assign(cp,r);await logInt(cid,"campanha",`Campanha "${cp.nome}"`);
+      a.outerHTML='<span class="sb sg">Enviada ✓</span>';const n=(cp.enviados_ids||[]).length;$("#cpProg").textContent=`${n} de ${list.length} enviadas`;$("#modal .prog i").style.width=(n/list.length*100)+"%"}catch(e){toast("Erro: "+e.message,1)}}));
+}
+
+/* ======================================================================
    SERVIÇOS FARMACÊUTICOS (AGENDA)
    ====================================================================== */
 const AG={tab:"agenda",dia:todayKey()};
@@ -1542,11 +1779,17 @@ VIEWFN.config=()=>{
   <div class="card pad" style="margin-bottom:12px"><h3 class="t">Integrações</h3><div class="tw" style="border:0"><table class="t"><tbody>
    <tr><td><b>Banco de dados (Supabase)</b></td><td>${db.live?'<span class="sb sg">Conectado</span>':'<span class="sb sa">Modo demonstração</span>'}</td><td class="mut">Produtos, pedidos, receitas, agenda e auditoria.</td></tr>
    <tr><td><b>WhatsApp</b></td><td><span class="sb sg">Ativo (links)</span></td><td class="mut">Pedidos e avisos abrem conversa com mensagem pronta. Envio automático exige a API oficial do WhatsApp Business.</td></tr>
-   <tr><td><b>Sistema do caixa (ERP)</b></td><td><span class="sb sa">Por importação</span></td><td class="mut">Preço e estoque via planilha. Atualização automática exige um conector no computador do caixa.</td></tr>
+   <tr><td><b>Sistema do caixa via NAPP</b></td><td>${S.cfg.sync?(S.cfg.sync.ok?'<span class="sb sg">Sincronizando</span>':'<span class="sb sr">Com erro</span>'):'<span class="sb sa">Aguardando acesso</span>'}</td>
+    <td class="mut">${S.cfg.sync?(S.cfg.sync.ok?`Última sincronização ${ago(S.cfg.sync.em)}: ${S.cfg.sync.atualizados} atualizado(s), ${S.cfg.sync.novos} novo(s) (ocultos até revisão).`:`Falhou ${ago(S.cfg.sync.em)}: ${esc(S.cfg.sync.erro||"")}`):"Preço e estoque automáticos a partir dos dados da NAPP. Configure o acesso na Vercel (veja o guia). Enquanto isso, use Importar do sistema."}
+     <div class="row" style="margin-top:6px"><button class="btn sm ghost" id="syncDry">Testar conexão</button><button class="btn sm" id="syncNow">Sincronizar agora</button></div></td></tr>
    <tr><td><b>Gateway de pagamento</b></td><td><span class="sb sn">Não ligado</span></td><td class="mut">Pix automático e cartão no app exigem contrato com um gateway (ex.: Mercado Pago, Pagar.me, Stripe).</td></tr>
    <tr><td><b>Notificações push</b></td><td><span class="sb sn">Não ligado</span></td><td class="mut">Envio pela loja exige Firebase Cloud Messaging no app instalado. Lembretes locais de remédio já funcionam no app.</td></tr>
    <tr><td><b>NF-e / NFC-e</b></td><td><span class="sb sn">No caixa</span></td><td class="mut">Emitida pelo sistema do caixa; o número é registrado no Financeiro.</td></tr></tbody></table></div></div>
   ${db.live?"":`<div class="card pad"><h3 class="t">Modo demonstração</h3><p class="mut" style="margin-bottom:10px">Dados fictícios guardados só neste navegador. Para usar de verdade, preencha o arquivo <b>config.js</b>.</p><button class="btn ghost" id="resetDemo">Restaurar dados de exemplo</button></div>`}`;
+  const doSync=async dry=>{const b=$(dry?"#syncDry":"#syncNow"),t=b.textContent;b.disabled=true;b.textContent=dry?"Testando…":"Sincronizando…";
+    try{const r=await db.syncNow(dry);toast(dry?`Conexão OK: ${r.lidos} produtos lidos, ${r.atualizados} mudariam, ${r.novos} novos`:`Sincronizado: ${r.atualizados} atualizado(s), ${r.novos} novo(s)`);
+      if(!dry){S.produtos=await db.list("produtos");S.cfg=Object.assign({},CFG,await db.getConfig());VIEWFN.config()}}catch(e){toast(e.message,1)}b.disabled=false;b.textContent=t};
+  $("#syncDry").onclick=()=>doSync(true);$("#syncNow").onclick=()=>doSync(false);
   $("#cfSave").onclick=async()=>{const wa=tel($("#cfWa").value);if(wa.length<12){toast("WhatsApp: use 55 + DDD + número",1);return}
     const d={...S.cfg,whatsapp:wa,descontoPix:pnum($("#cfPix").value)??0,pixChave:$("#cfChave").value.trim(),catalogoDemo:$("#cfDemo").checked,alertas:{...cfgA(),diasValidade:parseInt($("#cfVal").value,10)||60},
       loja:{razao:$("#cfRaz").value.trim(),cnpj:$("#cfCnpj").value.trim(),afe:$("#cfAfe").value.trim(),endereco:$("#cfEnd").value.trim(),telefone:$("#cfTel").value.trim(),farmaceutico:$("#cfFarm").value.trim(),crf:$("#cfCrf").value.trim()}};
@@ -1558,10 +1801,14 @@ VIEWFN.config=()=>{
    EVENTOS
    ====================================================================== */
 document.addEventListener("click",async e=>{
-  const t=e.target.closest("button,a,tr[data-cli],[data-alert]");if(!t)return;const d=t.dataset;
+  const t=e.target.closest("button,a,tr[data-cli],tr[data-ct],[data-alert]");if(!t)return;const d=t.dataset;
   if(!e.target.closest("#gq,#gsr"))$("#gsr").hidden=true;
   if(!e.target.closest("#bell,#bellDrop"))$("#bellDrop").hidden=true;
   if(d.view){go(d.view);return}
+  if(d.ct&&!d.cpsend){openContato(d.ct);return}
+  if(d.crtab){CR.tab=d.crtab;VIEWFN.crm();return}
+  if(d.crseg!=null&&view==="crm"){CR.tab="contatos";CR.seg=d.crseg;VIEWFN.crm();return}
+  if(d.logwa){logInt(d.logwa,"whatsapp","Conversa iniciada pelo painel")}
   if(d.go){go(d.go);return}
   if(d.alert!=null){const a=alerts()[+d.alert];$("#bellDrop").hidden=true;if(a)go(a.go,a.arg);return}
   if("mclose" in d&&t.tagName!=="A"){closeModal();return}
@@ -1646,7 +1893,7 @@ async function enter(perfil){
   buildNav();$("#view").innerHTML=`<div class="empty"><div class="e">⏳</div>Carregando…</div>`;
   try{await loadAll()}catch(e){toast("Erro ao carregar: "+e.message,1)}
   db.subscribe(t=>refresh(t));
-  setInterval(()=>refresh("pedidos"),db.live?60000:8000);setInterval(()=>refresh("agendamentos"),db.live?120000:15000);
+  setInterval(()=>refresh("pedidos"),db.live?60000:8000);if(canView("crm")){setInterval(()=>refresh("contatos"),db.live?60000:15000);setInterval(()=>refresh("tarefas"),db.live?120000:20000)}setInterval(()=>refresh("agendamentos"),db.live?120000:15000);
   setInterval(()=>{renderBell();if(view==="pedidos"&&!document.activeElement?.matches("input,textarea,select"))VIEWFN.pedidos()},60000);
   go(canView("dashboard")?"dashboard":"pedidos");
 }

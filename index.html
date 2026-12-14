@@ -597,9 +597,12 @@ async function pushOrder(row){
   if(DEMO){const all=dget("pjdemo_pedidos",[]),now=new Date().toISOString(),r={status:"recebido",receitas:[],convenios:[],itens:[],separacao:{},pago:false,...row,criado_em:now,atualizado_em:now,nota_loja:null};
     r.historico=[{status:"recebido",em:now,por:"cliente"}];if(!r.rx_status&&((r.receitas||[]).length||(r.itens||[]).some(i=>i.rx)))r.rx_status="pendente";
     if(r.cupom){const cs=dget("pjdemo_cupons",[]),c=cs.find(x=>x.codigo===r.cupom);if(c){c.usos=(c.usos||0)+1;dset("pjdemo_cupons",cs)}}
-    all.unshift(r);return dset("pjdemo_pedidos",all)}
+    all.unshift(r);demoCRM(r.cliente_tel,r.cliente_nome,r.modo==="receita"?"contato":"cliente",r.modo==="receita"?`Enviou receita pelo app (${r.numero})`:`Pedido ${r.numero} pelo app · R$ ${String(r.total??"").replace(".",",")}`,"pedido");return dset("pjdemo_pedidos",all)}
   return false;
 }
+function demoCRM(t,nome,etapa,texto,tipo){try{t=String(t||"").replace(/\D/g,"").replace(/^55(?=\d{10,11}$)/,"");if(t.length<10)return;const C=dget("pjdemo_contatos",null);if(!C)return;const now=new Date().toISOString();
+  let c=C.find(x=>String(x.telefone||"").replace(/\D/g,"")===t);if(!c){c={id:"ct-"+Date.now(),criado_em:now,nome,telefone:t,origem:"app",etapa,interesses:[],tags:[],aceita_whatsapp:false,ultimo_contato:now};C.unshift(c)}else{c.ultimo_contato=now;if(etapa==="cliente"&&["novo","contato","perdido"].includes(c.etapa))c.etapa="cliente"}
+  dset("pjdemo_contatos",C);const I=dget("pjdemo_interacoes",[]);I.unshift({id:Date.now(),contato_id:c.id,em:now,tipo,texto,por:"app"});dset("pjdemo_interacoes",I)}catch(e){}}
 async function uploadRx(files,folder){
   const out=[];
   for(let i=0;i<files.length;i++){
@@ -1146,7 +1149,7 @@ const PAGES={
 function agSlots(d){const h=HOURS[d.getDay()];if(!h)return[];const out=[],now=new Date(),isT=ymd(d)===ymd(today());for(let m=h[0]*60;m<h[1]*60-30;m+=30){if(isT&&m<=now.getHours()*60+now.getMinutes()+30)continue;out.push(`${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`)}return out}
 async function pushAgenda(row){
   if(LIVE){await api("/rest/v1/agendamentos",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(row)});return true}
-  if(DEMO){const all=dget("pjdemo_agendamentos",[]);all.push({id:"ag-"+Date.now(),criado_em:new Date().toISOString(),...row});return dset("pjdemo_agendamentos",all)}
+  if(DEMO){const all=dget("pjdemo_agendamentos",[]);all.push({id:"ag-"+Date.now(),criado_em:new Date().toISOString(),...row});demoCRM(row.cliente_tel,row.cliente_nome,"contato",`Pediu agendamento: ${row.servico} em ${row.data.split("-").reverse().slice(0,2).join("/")} ${row.hora}`,"servico");return dset("pjdemo_agendamentos",all)}
   return false;
 }
 function renderPage([k,arg],scroll=true){
