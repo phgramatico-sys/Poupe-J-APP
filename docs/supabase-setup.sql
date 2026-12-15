@@ -193,6 +193,12 @@ declare quem text;
 begin
   select email into quem from public.admins where user_id = auth.uid();
   if tg_op = 'INSERT' then
+    -- tarja preta (controlado) nunca é vendido pelo app, mesmo que alguém burle a tela
+    if exists (select 1 from jsonb_array_elements(coalesce(new.itens,'[]'::jsonb)) i
+               join public.produtos p on (i->>'id') ~ '^\d+$' and p.id = (i->>'id')::bigint
+               where p.tarja = 'preta') then
+      raise exception 'Medicamento controlado (tarja preta) só pode ser vendido na loja';
+    end if;
     new.historico := jsonb_build_array(jsonb_build_object('status', new.status, 'em', now(), 'por', 'cliente'));
     if new.rx_status is null and (cardinality(new.receitas) > 0 or new.itens @> '[{"rx":true}]') then new.rx_status := 'pendente'; end if;
     if new.cupom is not null then
